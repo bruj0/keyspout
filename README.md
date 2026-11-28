@@ -404,6 +404,34 @@ the entry says which part.
 - Versioned records: every write is a new immutable version, and a reader never
   sees a partial one.
 
+### Ingest
+
+Moving secrets in from wherever they live today, without retyping them one at a
+time.
+
+- `ksp import --from-file <path>` — read a `.env` or a JSON object of string
+  values and seal each one. `--format env|json` when the extension does not say.
+- `ksp import --from <name> --selector <term>` — read through a declared adapter
+  in `$KSP_HOME/integrations/`. The selector is required: an adapter left to its
+  own default is how one team's secrets reach another team's vault.
+- One ledger row per key, so a re-import reports what changed rather than
+  rewriting everything.
+- `--own` seals into the admin's own vault; `--to-principal <uuid>` seals to one
+  principal's key, in her subtree.
+- `--list-adapters` — the adapters this host declares and what each can do.
+- `--schema` — print the declaration contract and exit. Needs no deployment, so
+  an agent can ask what a declaration looks like before one exists.
+- One adapter ships: **Bitwarden**, as `integrations/bitwarden.toml`. It names
+  the CLI, the credential variable, and the shape each operation returns; the
+  value reaches `bw` through its environment, never through `argv`, because
+  `argv` is visible in `ps`.
+- Sealing is all-or-nothing per key: a run that fails partway says how many keys
+  it already wrote, and a retry is safe.
+- Ingest is one direction. It copies a value **into** the store and never hands
+  one out. Team and organisation management stays in the external manager, and
+  `ksp run` still reads the sealed store only.
+  See [§3.2.3 of the design spec](docs/keyspout-design-spec.md) for the contract.
+
 ### Agents and delivery
 
 - `ksp agent enroll` — generate an independent Ed25519 and X25519 keypair per
@@ -502,9 +530,47 @@ the entry says which part.
 - **Linux:** Landlock path confinement, `memfd_secret` memory barrier.
 - **macOS:** builds and runs; no path confinement, `mlock` barrier reported as
   `weakened`. The difference is disclosed, never hidden.
-- **Not implemented:** the optional local session agent, log forwarding to a
-  remote sink, Secure Enclave or Keychain as a key protector, and the `sftp`,
-  `sql` and `webdav` backends.
+
+### Deployment
+
+- `ksp-op setup` — the whole two-account deployment in one command: create the
+  administrator, provision the layout, initialise the deployment, seal the admin
+  vault and enrol the agent. **Idempotent** — a second run reports
+  `skipped (already done)` for every step that already ran, so it is safe to
+  re-run after a failure.
+- `ksp-op status` — what is deployed, as the administrator.
+- `ksp-op home` — the resolved home and store root, in `KEY=value` form, so a
+  script can read the deployment path without parsing prose.
+- `ksp-op asadmin …` / `ksp-op ksp …` — run `ksp` as the administrator or as
+  yourself, with every argument passed through unchanged.
+- `ksp-op reset --yes` — remove a deployment. It refuses without `--yes`.
+
+`ksp-op` sets `KSP_HOME` from the deployment it resolved, so `setup`,
+`status` and `reset` all agree about where the deployment lives. A legacy
+`scripts/ksp-op.sh` runs the same steps, but fixes land in the Rust binary; see
+[the operator walkthrough](docs/ksp-op-walkthrough.md) for what each one does.
+
+### Not implemented
+
+The optional local session agent, log forwarding to a remote sink, Secure Enclave
+or Keychain as a key protector, and the `sftp`, `sql` and `webdav` backends. Each
+is refused with a reason rather than silently unavailable — see the
+[known defects](docs/known-defects.md) for what is open in the product.
+
+---
+
+## What changed recently
+
+| Release | The short version |
+| --- | --- |
+| **1.3.0** | `ksp import`: read secrets from a file or an external manager into the store, through a declarative adapter. Bitwarden ships as one. |
+| **1.2.0** | The two-account deployment repaired end to end (D1–D5), the gate unified into one script, and the C4 and workflow documents. |
+| **1.0.2** | Release-pipeline fixes: the attestation workflow called from a job, and two tests that only passed on macOS. |
+| **1.0.1** | Two macOS-only tests fixed. |
+| **1.0.0** | First release: sealed records, agent delivery, policy-scoped sharing, three backends, and attested builds. |
+
+Every release carries its own notes on the
+[releases page](https://github.com/bruj0/keyspout/releases).
 
 ---
 
