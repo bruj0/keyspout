@@ -13,6 +13,15 @@ and the version in the heading must equal the version in `Cargo.toml`.
 A heading must be `## [<version>] - <YYYY-MM-DD>` for `parse-changelog` to find
 it. Anything else is skipped silently.
 
+`scripts/ksp-changelog.sh` is the guard. It runs in the gate, in every scope, and
+exits 1 when the version in `Cargo.toml` has no non-empty section here. Run it by
+hand before tagging if you want the answer without the whole gate:
+
+```bash
+./scripts/ksp-changelog.sh            # the version in Cargo.toml
+./scripts/ksp-changelog.sh 1.4.0      # a stated version
+```
+
 ## [1.3.0] - 2026-11-28
 
 `ksp import`: one command reads secrets out of a file or an external manager and

@@ -115,9 +115,13 @@ part="${1:-}"
 # gate is. `--scope full` is the behaviour every part had before the flag
 # existed, and it is the default whenever the scope is not stated.
 #
-#   docs     prose only: markers, fmt, actionlint. A docs change can still make
-#            the documentation claim a control that does not exist, which is why
-#            ksp-markers.sh stays in this scope.
+#   docs     prose only: markers, changelog, fmt, actionlint. A docs change can
+#            still make the documentation claim a control that does not exist,
+#            which is why ksp-markers.sh stays in this scope. The changelog
+#            check stays too: a version bump whose release notes were forgotten
+#            is a manifest edit beside a prose edit, and leaving it to the code
+#            scope would mean the `docs` scope passes a tree that cannot publish
+#            usable notes.
 #   manifest the workspace version and nothing else. It still builds, lints,
 #            scans and checks postconditions, because a changed version does
 #            reach `ksp version` through `env!("CARGO_PKG_VERSION")` — but it
@@ -331,6 +335,15 @@ host_part() {
     step "host: scripts/ksp-markers.sh"
     ./scripts/ksp-markers.sh --selftest
     ./scripts/ksp-markers.sh
+
+    # The release page is built from `CHANGELOG.md`, and a missing section is
+    # published as no "What changed" with no complaint. Five releases shipped
+    # that way. The check is here as well as in the `ci` part because the two
+    # parts are separate implementations and the operator runs this one: a guard
+    # that only CI reaches is a guard the person cutting the release never sees.
+    step "host: scripts/ksp-changelog.sh"
+    ./scripts/ksp-changelog.sh --selftest
+    ./scripts/ksp-changelog.sh
 
     # A shipped skill is instructions to run `ksp`, so a skill that names a
     # command the binary does not have is a broken product with no compiler to
@@ -563,6 +576,19 @@ ci_part() {
     ./scripts/ksp-markers.sh --selftest
     ./scripts/ksp-markers.sh
 
+    # `cargo-dist` publishes the release page from CHANGELOG.md, and when it
+    # finds no section for the releasing version it publishes nothing there and
+    # says nothing. Five releases here shipped that way. The check is separate
+    # from the thing that omits silently because a silent omission cannot be
+    # caught by reading its own output.
+    #
+    # It runs in every scope, including `docs`, because the failure this catches
+    # is a version bump without an entry — which is a manifest change plus a
+    # prose change, and neither scope would otherwise look at the pairing.
+    step "ci: scripts/ksp-changelog.sh"
+    ./scripts/ksp-changelog.sh --selftest
+    ./scripts/ksp-changelog.sh
+
     step "ci: cargo fmt --check"
     cargo fmt --check
 
@@ -602,7 +628,7 @@ ci_part() {
     # The scope is chosen by scripts/ksp-gate-scope.sh from the diff, never by a
     # judgement about what "cannot be affected". A path rule is checkable.
     if [ "$scope" = "docs" ]; then
-        printf '\n== ci: scope docs — markers, fmt and workflow lint only\n'
+        printf '\n== ci: scope docs — markers, changelog, fmt and workflow lint only\n'
         phase_summary "ci"
         return 0
     fi
