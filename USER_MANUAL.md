@@ -1,15 +1,15 @@
-- [Keyspout User Manual — protect your machine from credential exposure](#keyspout-user-manual--protect-your-machine-from-credential-exposure)
+- [Keyspout User Manual - protect your machine from credential exposure](#keyspout-user-manual-protect-your-machine-from-credential-exposure)
   - [Where to start](#where-to-start)
   - [0. The problem, the promises, the words](#0-the-problem-the-promises-the-words)
     - [0.1 The problem: where credentials leak](#01-the-problem-where-credentials-leak)
-    - [0.2 What Keyspout promises — and what it does not](#02-what-keyspout-promises--and-what-it-does-not)
+    - [0.2 What Keyspout promises - and what it does not](#02-what-keyspout-promises-and-what-it-does-not)
     - [0.3 Words you will meet](#03-words-you-will-meet)
   - [1. Set up in one command with `ksp-op`](#1-set-up-in-one-command-with-ksp-op)
-  - [2. Bring your current credentials in — from a file](#2-bring-your-current-credentials-in--from-a-file)
+  - [2. Bring your current credentials in - from a file](#2-bring-your-current-credentials-in-from-a-file)
   - [3. Store, read and erase your secrets](#3-store-read-and-erase-your-secrets)
   - [4. Give an agent a secret, and let it use it](#4-give-an-agent-a-secret-and-let-it-use-it)
   - [5. Manage your agents](#5-manage-your-agents)
-  - [6. Bring credentials in — from an external manager](#6-bring-credentials-in--from-an-external-manager)
+  - [6. Bring credentials in - from an external manager](#6-bring-credentials-in-from-an-external-manager)
   - [7. One account instead of two, what actually changes](#7-one-account-instead-of-two-what-actually-changes)
   - [8. Set up by hand, without `ksp-op`](#8-set-up-by-hand-without-ksp-op)
   - [9. Administrate](#9-administrate)
@@ -23,7 +23,7 @@
   - [Exit codes](#exit-codes)
   - [Where your state lives](#where-your-state-lives)
   - [Reading the audit log](#reading-the-audit-log)
-    - [The shape of `--json`, and how to bound the read](#the-shape-of---json-and-how-to-bound-the-read)
+    - [The shape of the JSON output, and how to bound the read](#the-shape-of-the-json-output-and-how-to-bound-the-read)
   - [If `status` reports a drifted root](#if-status-reports-a-drifted-root)
   - [Rules this build will not bend](#rules-this-build-will-not-bend)
   - [Where you are now](#where-you-are-now)
@@ -43,13 +43,13 @@
     - [Build from source](#build-from-source)
   - [Going further](#going-further)
 - [The original walkthrough](#the-original-walkthrough)
-- [Quickstart — macOS and Linux](#quickstart--macos-and-linux)
+- [Quickstart - macOS and Linux](#quickstart-macos-and-linux)
   - [Two ways through this](#two-ways-through-this)
   - [What you are building](#what-you-are-building)
   - [Before you start](#before-you-start)
   - [1. Create the two accounts](#1-create-the-two-accounts)
   - [2. Configure the host](#2-configure-the-host)
-    - [Where the store goes — and why you set no variable](#where-the-store-goes--and-why-you-set-no-variable)
+    - [Where the store goes - and why you set no variable](#where-the-store-goes-and-why-you-set-no-variable)
   - [3. Initialise the deployment](#3-initialise-the-deployment)
   - [4. Enrol the user](#4-enrol-the-user)
   - [5. Set up the sweeper](#5-set-up-the-sweeper)
@@ -80,7 +80,7 @@ Where the two differ it is marked with a **Linux** note and collected in
 a key, fingerprint or path is elided as `…`. The reasoning behind each rule is
 in [`docs/keyspout-design-spec.md`](docs/keyspout-design-spec.md), not here.
 
-# Keyspout User Manual — protect your machine from credential exposure
+# Keyspout User Manual - protect your machine from credential exposure
 ## Where to start
 
 | If you want to… | Go to |
@@ -128,7 +128,7 @@ see it: sealed in a vault that only the right key material can open, delivered
 to a process only for the moment that process needs it, deleted on a schedule
 a proof exists for, and never accepted as a command-line argument.
 
-### 0.2 What Keyspout promises — and what it does not
+### 0.2 What Keyspout promises - and what it does not
 
 **What it promises:**
 
@@ -243,7 +243,7 @@ as its owner.
 
 
 
-## 2. Bring your current credentials in — from a file
+## 2. Bring your current credentials in - from a file
 
 **Setup for this section.** The deployment from
 [Set up with ksp-op](#1-set-up-in-one-command-with-ksp-op), and your `.env`
@@ -415,7 +415,7 @@ There is no `agent revoke`. To pull an agent's access back, revoke the *grant*
 (`admin revoke`, by the admin) or the outstanding tokens (`token revoke`, by
 you) — see [Administrate](#9-administrate).
 
-## 6. Bring credentials in — from an external manager
+## 6. Bring credentials in - from an external manager
 
 **Setup for this section.** The deployment from chapter 2, plus a
 declaration file in `<KSP_HOME>/integrations/` describing your manager, and
@@ -804,7 +804,7 @@ Read the header as a list of what was *counted*, not as a verdict:
   classify is emitted as `unknown-record` with its raw fields; one that will not
   decode is emitted as `malformed` with a reason. Neither is dropped.
 
-### The shape of `--json`, and how to bound the read
+### The shape of the JSON output, and how to bound the read
 
 **`--json` on the scoped view is JSONL, not one object.** It is the only command
 that behaves this way, and the reason is that a log grows without limit: one
@@ -1292,7 +1292,7 @@ walkthrough, retained verbatim while the chapters above are written. When a
 chapter above is complete, its content moves up; nothing below is altered until
 its replacement exists.
 
-# Quickstart — macOS and Linux
+# Quickstart - macOS and Linux
 
 Two UNIX accounts, a configured host, a proven sweeper, an enrolled user and
 agent, and a secret delivered to a child process — first as a sealed copy, then
@@ -1605,7 +1605,7 @@ Leave it at `0600` and the user's first command fails with
 A second `ksp init` changes nothing and exits `0`. Re-probing is
 `ksp config init --force`.
 
-### Where the store goes — and why you set no variable
+### Where the store goes - and why you set no variable
 
 The store is **inside the home**, at `$KSP_HOME/store`, created by `ksp` itself
 on the first command that needs it. There is nothing to configure and no second
