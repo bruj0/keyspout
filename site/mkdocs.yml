@@ -108,6 +108,15 @@ plugins:
 # without `navigation.expand`, which would force every section open on load.
 nav:
   - Home: index.md
+  # The three narrative guides, before the hand-written architecture pages.
+  # A reader arriving cold wants the story, then the C4 detail: the guides
+  # answer "what is this and how does it work", and `architecture/overview.md`
+  # answers "which component owns what". Both are published; neither repeats
+  # the other's job.
+  - Guides:
+      - reference/project-overview.md
+      - reference/architecture-overview.md
+      - reference/workflow-overview.md
   - Architecture:
       - architecture/overview.md
       - workflows/overview.md
