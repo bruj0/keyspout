@@ -36,6 +36,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 REPO = Path(__file__).resolve().parent.parent.parent
 
@@ -69,6 +70,15 @@ DOCUMENTS: dict[str, str] = {
     "docs/known-defects.md": "known-defects.md",
     "docs/supply-chain-level.md": "supply-chain-level.md",
     "docs/supply-chain-vetting.md": "supply-chain-vetting.md",
+    # The three narrative guides. They were written by the smart-docs pass and
+    # were absent from this table, so they existed in the public tree and were
+    # reachable by nobody: not in the nav, not copied into the site. The names
+    # are chosen so they cannot be confused with `architecture/overview.md`
+    # and `workflows/overview.md`, which are hand-written site pages covering
+    # the same subjects from a different angle.
+    "docs/1. Project Overview.md": "project-overview.md",
+    "docs/2. Architecture Overview.md": "architecture-overview.md",
+    "docs/3. Workflow Overview.md": "workflow-overview.md",
 }
 
 # The crate context files, one per bounded context.
@@ -105,6 +115,9 @@ PUBLISHED: dict[str, str] = {
     "docs/known-defects.md": "known-defects.md",
     "docs/supply-chain-level.md": "supply-chain-level.md",
     "docs/supply-chain-vetting.md": "supply-chain-vetting.md",
+    "docs/1. Project Overview.md": "project-overview.md",
+    "docs/2. Architecture Overview.md": "architecture-overview.md",
+    "docs/3. Workflow Overview.md": "workflow-overview.md",
     "skills/README.md": "skills-README.md",
 }
 
@@ -137,9 +150,16 @@ def resolve(source: str, target: str) -> str | None:
 
     Returns None when the target does not name a file in the tree, which is
     the case for an anchor or a scheme.
+
+    A percent-encoded target is decoded before it is resolved. A sibling
+    document whose name carries a space is written
+    `2.%20Architecture%20Overview.md` by anything that generates the link,
+    and the name on disk is `2. Architecture Overview.md`. Without decoding,
+    the two never compare equal and a correct link is reported unresolved.
     """
     if target.startswith(("#", "http://", "https://", "mailto:", "//", "/")):
         return None
+    target = unquote(target)
     base = Path(source).parent
     joined = (base / target).as_posix()
     # `Path` does not collapse `..` on its own; do it by hand so the result
