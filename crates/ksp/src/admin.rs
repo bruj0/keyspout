@@ -218,6 +218,33 @@ pub enum AdminError {
         /// What the filesystem said.
         reason: String,
     },
+    /// The store root's group is root-equivalent, so joining it would silently
+    /// grant the principal root powers.
+    ///
+    /// Measured 2026-11-25: a store root under a directory whose group is `0`
+    /// (macOS `wheel`, Linux `root`) resolved to that group, and the provisioning
+    /// step added the principal to it and reported success. Nothing afterwards
+    /// can see that it happened: the binding names an account, not a group.
+    ///
+    /// The refusal reads the **gid**, not a name, because the name differs per
+    /// platform and a name-based refusal is the trap the defect entry warns
+    /// against. The sentence names the directory and its group so the fix (place
+    /// the store under a directory whose group the operator controls) is one
+    /// command away.
+    #[error(
+        "the store root at {path} is in group {group} (gid {gid}), which grants root-equivalent \
+         privileges; adding a principal to it would silently widen its rights. Create the store \
+         under a directory whose group the operator controls, or change that directory's group, \
+         then re-run"
+    )]
+    StoreGroupRootEquivalent {
+        /// The directory whose group was read.
+        path: String,
+        /// The gid that was read.
+        gid: u32,
+        /// The group name the gid resolved to, when the host could name it.
+        group: String,
+    },
     /// The membership tool ran and could not answer whether the account is in the
     /// group, for a reason that is not the privilege the edit step needs.
     ///
@@ -327,6 +354,31 @@ pub enum AdminError {
         path: String,
         /// Why, in the reader's or the filesystem's own words.
         reason: String,
+    },
+    /// A handover was asked for a home with no shared store to point it at.
+    ///
+    /// The step would otherwise write `policy.cbor` and a private `store/` into
+    /// the target, which is the shape `layout::require_current` refuses as a
+    /// pre-014 layout — so the operator would meet a refusal at their *next*
+    /// command, naming a layout they did not create and a tree this build will
+    /// not touch (D7, measured 2026-12-06).
+    ///
+    /// It names the variable and both accepted shapes. "Set a store" alone is not
+    /// enough: the store has to be the one the admin's registry is in, or the
+    /// records the target writes are records nobody reads.
+    #[error(
+        "cannot hand a home over at {home} without a shared store: the principal registry lives \
+         in the store at {store}, and a home given its own empty store is the layout this build \
+         refuses as pre-014. Set {env} to {store} for this command, or run it from a deployment \
+         whose store is configured, so the new home belongs to the same store as the admin's"
+    )]
+    HandoverNeedsSharedStore {
+        /// The target home the handover was asked for.
+        home: String,
+        /// The store the admin's registry is in.
+        store: String,
+        /// The environment variable that names a shared store.
+        env: &'static str,
     },
     /// The account could not be added to the group that owns the store.
     ///
@@ -465,6 +517,11 @@ impl AdminError {
             | Self::Owners(_)
             | Self::AlreadyEnrolled { .. }
             | Self::Interrupted { .. } => exit::POLICY_DENIAL,
+            // The host's layout is the problem, and the fix is an operator action
+            // on the filesystem (move the store, change the group) rather than a
+            // retry: the capability-refusal code is the one a host-state refusal
+            // carries.
+            Self::StoreGroupRootEquivalent { .. } => exit::CAPABILITY_REFUSAL,
             // Not an operator error about a name: this host could not run the
             // probe, which is an environment failure and not a refusal.
             Self::AccountUnreadable { .. }
@@ -473,7 +530,10 @@ impl AdminError {
             | Self::StoreRootUnreadable { .. } => exit::INTERNAL,
             // FR-014: a drifted protected root refuses the operation with the
             // capability-refusal code, the same code a lease request carries.
-            Self::Layout(_) => exit::CAPABILITY_REFUSAL,
+            // A handover with no shared store is the same class: this host state
+            // cannot admit the step, and the operator fixes it by configuring the
+            // store rather than by retrying.
+            Self::Layout(_) | Self::HandoverNeedsSharedStore { .. } => exit::CAPABILITY_REFUSAL,
             // A registry that cannot be read is this host's problem, not the
             // caller's: the fix is on the deployment, and re-running the same
             // invocation unchanged will report it again.
@@ -710,6 +770,31 @@ pub fn user_add(
         Some(path) => Layout::with_store(path, layout.configured_store().map(|s| s.to_path_buf())),
         None => layout.clone(),
     };
+    // D7: a handover with no configured store has nowhere shared to put the
+    // registry, and the home it would write is one `require_current` refuses as a
+    // pre-014 layout.
+    //
+    // # Why this refuses rather than writing
+    //
+    // Measured 2026-12-06 by building the pre-014 binary and diffing the trees:
+    // the home this step produced held `policy.cbor`, `deployment.cbor`,
+    // `layout.cbor` and a private `store/`, and named no other store anywhere —
+    // byte-for-byte the shape of a genuine pre-014 tree, so every command from it
+    // refused at exit 7. Removing that refusal instead was also measured: `agent
+    // enroll` then exited 0 and wrote its record into the target's own store
+    // while the registry stayed in the admin's, which nothing reports.
+    //
+    // Both outcomes are worse than a refusal, so the step refuses before the
+    // first write and names the shape that works. The admin's own layout is where
+    // the registry lives, so "no configured store" means there is no shared store
+    // to point the target at.
+    if target_home.is_some() && target.configured_store().is_none() {
+        return Err(AdminError::HandoverNeedsSharedStore {
+            home: target.root().display().to_string(),
+            store: layout.store_root().display().to_string(),
+            env: crate::config::STORE_ENV,
+        });
+    }
     // Refuse before the vault is touched: `vault::init` writes the file, and a
     // new password over an existing vault locks its principal out of everything
     // already sealed to her. Checked here — and before a principal is minted —
@@ -1794,6 +1879,7 @@ pub fn list(
     let mut unreadable = Vec::new();
     for entry in &registry.entries {
         let prefix = ksp_record::RecordPath::directory(&recorded.vault, entry.principal, None);
+        let principal_root = prefix.clone();
         // The tolerant listing: a principal's level is `0700` and the directory
         // above it `0711`, so the admin may name a level and not enumerate it. The
         // strict `list` fails the whole walk there, which is D3.
@@ -1818,6 +1904,23 @@ pub fn list(
             ));
         }
         for directory in listing.unreadable {
+            // A principal's own root is `0711` on purpose: it is the shared parent
+            // the layout fixes there so a principal who can *name* a level cannot
+            // enumerate the siblings it might guess (`LEVEL_PARENT_MODE`). An
+            // account that is not that principal therefore cannot list it, and
+            // saying so would report the design as a fault on every correct host
+            // — measured 2026-12-07, `ksp-op status` printed a `Permission denied`
+            // line for a directory nobody was meant to enumerate (D21).
+            //
+            // Deduplicated against the *root* of the prefix rather than the whole
+            // path, because the walk reports the directory it could not open and
+            // that is the principal root itself.
+            // Deduplicated against the principal root itself, given as the exact
+            // string `list_lenient` was asked for: a check on the path's shape
+            // would pass any two-segment path and silently hide a real finding.
+            if directory.path.trim_end_matches('/') == principal_root.trim_end_matches('/') {
+                continue;
+            }
             // Named with its mode and owner, because the only fix for `0700` is to
             // run as the account that owns it, and the only fix for a genuinely
             // missing directory is different again.
@@ -2039,35 +2142,28 @@ pub fn read_password<R: Read>(reader: &mut R) -> Result<Vec<u8>, AdminError> {
 /// parsing it. It is written *before* the read, so a blocked command says what it
 /// is blocked on rather than presenting as a hang.
 ///
-/// Echo is left on. Turning it off needs a terminal-mode call, and this crate
-/// denies `unsafe_code`, so the choice is between an echoed password and an
-/// unsafe block. The password is visible to anyone looking at the screen, which is
-/// a smaller cost than the alternative, and it is stated here so a later reader
-/// does not read the echo as an oversight.
+/// Echo is **off**, and input is masked dynamically. The terminal-mode call lives
+/// in `crate::terminal`, which carries this crate's one scoped `unsafe` allowance
+/// with a `// SAFETY:` comment per block; this function delegates to it so there is
+/// one masked reader rather than one per caller. An earlier version of this
+/// comment said echo was left on because `unsafe_code` was denied, which was true
+/// of that version and is not true of this one.
 pub fn read_password_from_terminal() -> Result<Vec<u8>, AdminError> {
-    use std::io::Write as _;
-    let mut stderr = std::io::stderr();
-    let _ = write!(stderr, "Vault password (press Enter when done): ");
-    let _ = stderr.flush();
+    use crate::terminal;
 
-    let mut line = String::new();
-    // `read_line` stops at a newline, which is what Enter delivers, so this
-    // returns on Enter rather than waiting for Ctrl-D.
-    match std::io::BufRead::read_line(&mut std::io::stdin().lock(), &mut line) {
-        // Zero bytes is end of stream before any input: Ctrl-D on an empty line,
-        // or a terminal that closed. That is the same condition as an empty
-        // password, and the caller is told to supply one.
-        Ok(0) => Err(AdminError::NoPassword),
-        Ok(_) => {
-            while matches!(line.as_bytes().last(), Some(b'\n') | Some(b'\r')) {
-                line.pop();
-            }
-            if line.is_empty() {
-                return Err(AdminError::NoPassword);
-            }
-            Ok(line.into_bytes())
-        }
-        Err(_) => Err(AdminError::NoPassword),
+    let options = terminal::Options {
+        prompt: "Vault password (press Enter when done)",
+        hide: false,
+    };
+    match terminal::read_password(&options) {
+        // The secret is consumed here and its bytes copied out, which the shared
+        // type cannot prevent: the caller owns a `Vec<u8>` and this function's
+        // contract is unchanged. The value is zeroed when the Secret drops.
+        Ok(secret) => Ok(secret.as_bytes().to_vec()),
+        // The sentence is the caller's to print: a library that writes to
+        // stderr corrupts another program's output, which is why the workspace
+        // warns on it.
+        Err(_refusal) => Err(AdminError::NoPassword),
     }
 }
 

@@ -628,3 +628,59 @@ fn a_listing_reaches_below_the_prefix_it_was_given() {
         "a trailing slash names the same prefix"
     );
 }
+
+/// A listing whose prefix is be reachable lists it, even when the directories
+/// *above* the prefix cannot be read.
+///
+/// This is D19. Measured in the macOS guest on a host `ksp-op setup` had just
+/// provisioned: `p` and `p/vault-1` are `0711` and owned by the admin account,
+/// so the user principal traverses them and cannot list them. Her own level is
+/// `0700` and hers, so `ls …/<user>/user` succeeds while `ls …/store/p` is
+/// Permission denied. `secret ls` refused with exit 6 anyway, because the walk
+/// started at the store root and `read_dir` failed before it ever reached a
+/// directory the caller owns.
+///
+/// # Why this is a permission assertion and not a path assertion
+///
+/// The defect cannot be reproduced by a path that does not exist: a missing
+/// directory is a different answer. The store is prepared so the unreadable
+/// directory is one the request must pass, and the reachable one holds the
+/// records. A walk that starts at the root reads the first and fails; one that
+/// starts at the prefix reads only the second.
+#[cfg(unix)]
+#[test]
+fn a_listing_does_not_need_to_read_the_directories_above_its_prefix() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let (dir, store) = store();
+    assert!(
+        store
+            .put_if_absent("p/vault-1/user-1/user/s1/1", b"v")
+            .unwrap()
+    );
+
+    // `p` and `p/vault-1` become searchable but not listable: `--x` is exactly
+    // the admin-owned `0711` the guest measured. As the owner this test still
+    // bypasses the modes, so the assertion below is about the walk's starting
+    // point rather than about the kernel refusing us.
+    for blocked in ["p", "p/vault-1"] {
+        let path = dir.path().join(blocked);
+        let mut mode = std::fs::metadata(&path).unwrap().permissions();
+        mode.set_mode(0o111);
+        std::fs::set_permissions(&path, mode).unwrap();
+    }
+
+    assert_eq!(
+        store.list("p/vault-1/user-1/user").unwrap(),
+        vec!["p/vault-1/user-1/user/s1/1".to_string()],
+        "the caller's own level lists without touching the directories above it"
+    );
+
+    // Restore the modes so `TempDir`'s cleanup can descend and remove the tree.
+    for blocked in ["p", "p/vault-1"] {
+        let path = dir.path().join(blocked);
+        let mut mode = std::fs::metadata(&path).unwrap().permissions();
+        mode.set_mode(0o755);
+        std::fs::set_permissions(&path, mode).unwrap();
+    }
+}

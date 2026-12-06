@@ -1107,9 +1107,32 @@ pub const POLICY_TOKEN_MODE: u32 = 0o640;
 ///
 /// Renamed over the target, so a crash cannot leave a half-written artifact that
 /// `run` would parse as a different token.
+///
+/// # Why the parent directory is created
+///
+/// The token goes to a path the operator chose, and the usual choice is a
+/// directory that does not exist yet: `~/.ksp-tokens/`. Without creating it the
+/// write failed with "the token could not be written", which named neither the
+/// path nor the reason — the operator had to guess that a directory was missing.
+/// Measured in a macOS guest: `ls` showed `~/.ksp-tokens` absent, and the
+/// refusal gave nothing to act on.
+///
+/// The directory is created owner-only (`0700`), because a token is a credential
+/// and the directory that holds one is not a place for anyone else to write.
 fn write_token(path: &std::path::Path, bytes: &[u8]) -> Result<(), TokenError> {
     use std::io::Write;
     use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+        && !parent.exists()
+    {
+        std::fs::create_dir_all(parent).map_err(|_| TokenError::Write)?;
+        // `create_dir_all` applies the caller's `umask`, and a token directory
+        // must not be group- or world-writable. `set_permissions` is not masked.
+        std::fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700))
+            .map_err(|_| TokenError::Write)?;
+    }
 
     let mut temporary = path.to_path_buf();
     temporary.set_extension("token.tmp");
@@ -1206,6 +1229,41 @@ mod tests {
     use std::time::Duration;
 
     const PASSWORD: &[u8] = b"a long enough password";
+
+    /// A token goes to a path whose directory usually does not exist yet.
+    ///
+    /// The operator's first choice is `~/.ksp-tokens/<name>.token`, and without
+    /// creating the directory the write failed with "the token could not be
+    /// written" — a sentence that named neither the path nor the reason, so the
+    /// operator had to guess that a directory was missing. Measured in a macOS
+    /// guest.
+    ///
+    /// The directory is created owner-only, because a token is a credential and
+    /// the directory holding one must not be group- or world-writable.
+    #[test]
+    fn a_token_creates_the_directory_it_is_written_into() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("ksp-tokens").join("my_secret.token");
+        assert!(
+            !path.parent().unwrap().exists(),
+            "the fixture must start with no directory"
+        );
+
+        write_token(&path, b"a token").expect("the token must be written");
+
+        assert!(path.is_file(), "the token must exist");
+        let mode = std::fs::metadata(path.parent().unwrap())
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(
+            mode & 0o077,
+            0,
+            "a token directory must not be group- or world-accessible; mode {mode:04o}"
+        );
+    }
 
     /// The `file` backend with no proof: nothing this host can prove about a run.
     fn unproven_file() -> Admission {

@@ -127,7 +127,11 @@ pub fn dispatch(cli: &Cli, home: &Path) -> Outcome {
             let vault_home = VaultHome::new(home.to_path_buf());
             match command {
                 crate::commands::VaultCommand::Rekey { threshold, shares } => {
-                    let password = match crate::admin::read_password(&mut std::io::stdin()) {
+                    // Through the shared reader, so this prompts and masks like
+                    // every other command. It used to read stdin directly with no
+                    // prompt, which on a terminal meant typing into a blank screen
+                    // with no sign the command was waiting.
+                    let password = match crate::admin::read_password_from_terminal() {
                         Ok(password) => password,
                         Err(error) => return Outcome::Failed(error.exit_code()),
                     };
@@ -201,11 +205,16 @@ pub fn dispatch(cli: &Cli, home: &Path) -> Outcome {
                     signing_key_id,
                     recipient_key_id,
                 } => {
-                    let identity = ksp_types::AgentId::parse(agent)
-                        .map_err(|_| crate::agent::AgentError::Identity(agent.clone()));
-                    let identity = match identity {
+                    // Resolved, not parsed: `agent list` prints a name beside the
+                    // UUID, and the rotation command is reached in a hurry after
+                    // a key is exposed, which is the worst moment to answer a
+                    // correct-by-name invocation with a usage message (D25).
+                    let identity = match crate::agent::resolve_agent(&layout, agent) {
                         Ok(identity) => identity,
-                        Err(error) => return Outcome::Failed(error.exit_code()),
+                        Err(error) => {
+                            let _ = emitter.refusal(&error.to_string());
+                            return Outcome::Failed(error.exit_code());
+                        }
                     };
                     match crate::agent::rotate(
                         &identity,
@@ -216,7 +225,12 @@ pub fn dispatch(cli: &Cli, home: &Path) -> Outcome {
                         Ok(rotated) => {
                             let report =
                                 crate::output::Report::Identity(crate::output::PublicIdentity {
-                                    identity: format!("agent:{}", agent),
+                                    // The resolved identity, not the text typed:
+                                    // a caller who named the agent by its display
+                                    // name still needs the UUID the rotation
+                                    // applies to, because every later command
+                                    // that names this agent takes one.
+                                    identity: format!("agent:{identity}"),
                                     signing_key: crate::agent::hex(
                                         &rotated.enrolment.signing_key.to_bytes(),
                                     ),
@@ -260,6 +274,18 @@ pub fn dispatch(cli: &Cli, home: &Path) -> Outcome {
             let layout = Layout::new(home.to_path_buf());
             let mut emitter = Emitter::new(cli.json, std::io::stdout());
             user_policy_read(&layout, &mut emitter, command)
+        }
+        // Deliberately **not** through `acting_principal`. The registry this reads
+        // is public material every principal can open, and the administrator's own
+        // entry carries no account — resolving a caller first would refuse this
+        // command for the one principal whose identifier an operator most often
+        // needs to look up.
+        Command::Principal { command } => {
+            let layout = Layout::new(home.to_path_buf());
+            let mut emitter = Emitter::new(cli.json, std::io::stdout());
+            match command {
+                crate::commands::PrincipalCommand::List => principal_list(&layout, &mut emitter),
+            }
         }
         Command::Secret { command } => {
             let layout = Layout::new(home.to_path_buf());
@@ -2064,6 +2090,66 @@ fn policy_target(
     }
 }
 
+/// `principal list`: every identity this deployment holds.
+///
+/// The registry is the authority, and it is public material: every principal can
+/// read the path it lives at, and the entries hold public keys only. So this does
+/// not resolve a caller, and that is the point — the administrator's entry has no
+/// account, so a caller-scoped read would refuse exactly the lookup an operator
+/// needs before granting anything.
+///
+/// Ordered admin first, then users by identifier, so two runs over one deployment
+/// print the same rows in the same order and the admin's UUID is the first line a
+/// reader sees.
+fn principal_list<W: Write>(layout: &Layout, emitter: &mut Emitter<W>) -> Outcome {
+    use crate::output::{PrincipalListing, Report};
+
+    let registry = match crate::registry::PrincipalRegistry::load(layout) {
+        Ok(registry) => registry,
+        Err(error) => {
+            return refused(emitter, exit::POLICY_DENIAL, &error.to_string());
+        }
+    };
+
+    let mut listings: Vec<(bool, PrincipalListing)> = registry
+        .entries
+        .iter()
+        .map(|entry| {
+            let is_admin = matches!(entry.role, crate::registry::RegistryRole::Admin);
+            (
+                is_admin,
+                PrincipalListing {
+                    identity: entry.principal.to_string(),
+                    role: if is_admin { "admin" } else { "user" }.to_string(),
+                    name: entry.name.clone(),
+                    account: entry.account.clone(),
+                    signing_key_id: entry.signing_key_id.as_str().to_string(),
+                    recipient_key_id: entry
+                        .recipient_key_id
+                        .as_ref()
+                        .map(|id| id.as_str().to_string()),
+                },
+            )
+        })
+        .collect();
+
+    // Admin first, then by identifier so the order is a function of the deployment
+    // rather than of the order entries were appended.
+    listings.sort_by(|(a_admin, a), (b_admin, b)| {
+        b_admin
+            .cmp(a_admin)
+            .then_with(|| a.identity.cmp(&b.identity))
+    });
+
+    let principals: Vec<PrincipalListing> =
+        listings.into_iter().map(|(_, listing)| listing).collect();
+
+    match emitter.report(&Report::Principals { principals }) {
+        Ok(()) => Outcome::Success,
+        Err(_) => Outcome::Failed(exit::INTERNAL),
+    }
+}
+
 /// `policy list` / `policy show`: the same join, scoped to the caller.
 ///
 /// The caller is resolved from the effective uid against the recorded account
@@ -2130,7 +2216,9 @@ fn parse_agents(texts: &[String]) -> Result<Vec<ksp_types::AgentId>, crate::agen
 /// failure therefore prints it: the class is the contract, the sentence is the
 /// instruction (FR-022, FR-023, FR-024).
 fn refused<W: Write>(emitter: &mut Emitter<W>, code: i32, message: &str) -> Outcome {
-    let _ = emitter.refusal(message);
+    // The code reaches the document, so a JSON consumer branches on one field
+    // rather than waiting for the process to end.
+    let _ = emitter.refusal_with_code(code, message);
     Outcome::Failed(code)
 }
 

@@ -321,3 +321,108 @@ fn snapshot(dir: &Path) -> Vec<(String, u64)> {
     out.sort();
     out
 }
+
+/// `agent pubkey` accepts the display name `agent list` prints, and the
+/// fingerprint it reports is the one the UUID form reports.
+///
+/// This is D24. Measured 2026-12-07: `agent pubkey --agent admin-laptop` exited
+/// 6 with "key material is missing or unreadable" while the UUID form printed
+/// the fingerprint. The two identifiers come from one row of `agent list`, so a
+/// reader has no way to know which command wants which — and the refusal named a
+/// problem they did not have.
+///
+/// The two forms are asserted against each other rather than against a literal:
+/// a fingerprint is derived, and a test that pinned its own copy would fail for
+/// a correct change to the derivation while passing a real mismatch.
+#[test]
+fn pubkey_resolves_a_display_name_to_the_same_fingerprint_as_the_uuid() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let home = root.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    provision_vault(&home);
+    let identity = enrol(&home, "alice-laptop");
+
+    let (code, by_uuid) = ksp_in(&home, &["agent", "pubkey", "--agent", &identity], None);
+    assert_eq!(code, exit::SUCCESS, "the UUID form works: {by_uuid}");
+
+    let (code, by_name) = ksp_in(&home, &["agent", "pubkey", "--agent", "alice-laptop"], None);
+    assert_eq!(
+        code,
+        exit::SUCCESS,
+        "the display name `agent list` prints must resolve: {by_name}"
+    );
+
+    let fingerprint = |output: &str| {
+        output
+            .split("fingerprint=")
+            .nth(1)
+            .and_then(|rest| rest.split_whitespace().next())
+            .unwrap_or_else(|| panic!("no fingerprint in {output}"))
+            .to_string()
+    };
+    assert_eq!(
+        fingerprint(&by_name),
+        fingerprint(&by_uuid),
+        "both forms name the same keys"
+    );
+}
+
+/// A value that names no agent is refused as a name problem, and the refusal
+/// lists what the host holds.
+///
+/// The first version of this path answered an unknown name with exit 6 and "key
+/// material is missing or unreadable", which sends the reader to look for a
+/// corrupt key file. The value is an invocation mistake, and the answer the
+/// caller needs is the list they can copy from.
+#[test]
+fn an_unknown_agent_name_is_refused_with_the_agents_this_host_holds() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let home = root.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    provision_vault(&home);
+    let identity = enrol(&home, "alice-laptop");
+
+    let (code, output) = ksp_in(&home, &["agent", "pubkey", "--agent", "typo-laptop"], None);
+    assert_eq!(
+        code,
+        exit::USAGE,
+        "a name that resolves to nothing is an invocation mistake: {output}"
+    );
+    assert!(
+        output.contains("typo-laptop"),
+        "the refusal names the value it could not resolve: {output}"
+    );
+    assert!(
+        output.contains("alice-laptop") && output.contains(&identity),
+        "the refusal lists the agent a caller can use instead: {output}"
+    );
+    assert!(
+        !output.contains("key material"),
+        "nothing is missing: the answer is a different name: {output}"
+    );
+}
+
+/// A UUID still wins outright, so a display name can never shadow one.
+///
+/// A name is mutable metadata and a UUID is the identity. Resolving by name
+/// first would let an operator rename an agent into another agent's identifier
+/// and silently read the wrong keys.
+#[test]
+fn a_uuid_is_never_shadowed_by_a_display_name() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let home = root.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    provision_vault(&home);
+    let first = enrol(&home, "first");
+    // A second agent whose *display name* is the first agent's UUID. Nothing
+    // refuses it: a name is metadata, and the collision is exactly what a
+    // resolver must prefer the UUID over.
+    let _second = enrol(&home, &first);
+
+    let (code, output) = ksp_in(&home, &["agent", "pubkey", "--agent", &first], None);
+    assert_eq!(code, exit::SUCCESS, "the UUID resolves: {output}");
+    assert!(
+        output.contains(&format!("agent:{first}")),
+        "the UUID names itself, not the agent whose display name copies it: {output}"
+    );
+}

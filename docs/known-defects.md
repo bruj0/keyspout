@@ -9,11 +9,63 @@ This file is a work list, not a design document. The authority on what the
 product *should* do is [`keyspout-design-spec.md`](keyspout-design-spec.md); an
 entry here that contradicts the spec is a bug in this file.
 
-**Status: current as of 2026-11-28, after release 1.3.0.**
+**Status: current as of 2026-12-07, after feature 021 and its follow-up pass.**
 
 Entries are removed when their fix is merged. The paragraphs below record what
 went and where the proof lives, so a later agent can still see that the defect
 happened and check that it has not come back.
+
+**D12–D17 were found in 1.3.0 and are all fixed by `c3cda0b`.** Found on
+2026-12-04 by following `QUICKSTART.md` on a live two-account macOS host: the
+status command refused (D12), then printed nothing (D13), then the deployment it
+described could not store a secret (D14), the repair for that left a file behind
+(D15), the agent's key was written root-owned so no delivery could open it (D16),
+and the token could not be written into a directory that did not exist (D17).
+Feature 021 verified every proving test still exists and moved the entries here:
+
+| Was | Fixed in | Verified by |
+| --- | --- | --- |
+| D12 — `ksp-op status` refused at step 2 on every correct deployment | `c3cda0b` | `status_reads_policies_through_the_admin_scope`, `a_reported_step_prints_its_report` |
+| D13 — `ksp-op status` printed `ok` and discarded the report | `c3cda0b` | `status_steps_return_their_report` |
+| D14 — a clean `ksp-op setup` left the layout drifted | `c3cda0b` | `setup_records_the_owner_the_handover_gave_the_tree`, `the_repair_runs_after_the_handover_on_every_run` |
+| D15 — a re-run of `ksp-op setup` left the tree unable to store a secret | `c3cda0b` | `re_recording_the_handover_clears_the_drift_it_caused` |
+| D16 — the agent's key was written root-owned | `c3cda0b` | `the_handover_is_recursive_and_files_are_restored` |
+| D17 — a token could not be written into a directory that did not exist | `c3cda0b` | `a_token_creates_the_directory_it_is_written_into` |
+
+The D14 and D16 repairs are why the quickstart's setup table is twelve steps.
+
+**D6, D7, D18 and D19 were fixed by feature 021** (2026-12-06 to 2026-12-07).
+Each was found by running the product rather than by reading it, and each
+carries a test that fails without its fix:
+
+| Was | Fixed in | Verified by |
+| --- | --- | --- |
+| D6 — `admin user add` joined the principal to a gid-0 group | `09ad4a9` | `a_root_equivalent_gid_is_refused_with_the_directory_and_the_group`, `an_unnamable_gid_zero_still_refuses` |
+| D7 — a second home was written in a shape this build refuses | `40d07e6` | `a_handover_into_a_home_with_no_store_is_refused_naming_the_accepted_shape` |
+| D18 — the docs claimed `binding: none` for the single-account shape | `416ce0b` | `every_fixed_defect_names_its_commit` (this file) |
+| D19 — `secret ls` refused on a clean deployment | `aba594f` | `a_listing_does_not_need_to_read_the_directories_above_its_prefix` |
+
+`ksp-op status` reporting a permission line (D21), `admin list` refusing there
+(D22), the display name `agent pubkey` and `agent rotate` refuse (D24), and
+`agent rotate`'s undocumented flags (D25) were found by walking the manual
+after those fixes landed (`4957c5c`) and stay open below.
+
+**D21, D22, D23, D24 and D25 were fixed by feature 021's follow-up pass**
+(2026-12-07). Every one was found by running the product, and every fix carries a
+test that fails without it:
+
+| Was | Fixed in | Verified by |
+| --- | --- | --- |
+| D21 — `ksp-op status` reported a `0711` principal root as a partial listing | this pass | `a_principal_root_that_cannot_be_enumerated_is_not_reported_as_partial` |
+| D22 — `admin list` refused on a fresh host | `aba594f` (D19's re-rooting); entry corrected and closed here | `a_listing_does_not_need_to_read_the_directories_above_its_prefix` |
+| D23 — the manual carried a stale D19 marker | `4957c5c` | `every_fixed_defect_names_its_commit` (this file) |
+| D24 — `agent pubkey` refused the display name `agent list` prints | this pass | `pubkey_resolves_a_display_name_to_the_same_fingerprint_as_the_uuid`, `an_unknown_agent_name_is_refused_with_the_agents_this_host_holds` |
+| D25 — `agent rotate` refused a display name and needed two undocumented flags | this pass (name) + docs | `a_uuid_is_never_shadowed_by_a_display_name`; chapter 5 now shows both flags |
+
+D22 is recorded separately because its entry was wrong rather than its code: it
+was written against a build without `aba594f`, and two of its own claims came
+from a missing `KSP_HOME`. The correction is in the commit that closes it, so a
+reader can see what was believed and what was measured.
 
 **D1–D5 were fixed and their entries removed.** They were the per-account-home
 topology's provisioning failures and the two listing defects, all found on
@@ -81,189 +133,84 @@ Three things that look like defects and are the design:
 
 ---
 
-## D6 — `admin user add` joins the principal to a group whose gid is 0
+## D20 — `ksp import --to-principal` refuses while `--own` succeeds on a clean deployment
 
-**Severity:** security. A principal is added to a root-equivalent group, and
-nothing in the product notices.
-**Status:** open in the product. Found 2026-11-25 while making the two-account
-suite runnable on macOS (feature 015, WP05).
-
-### What happened
-
-`admin user add --unix-user` calls `join_store_group`, which resolves the store
-group from the store root's own **gid** and adds the principal's account to it:
-
-```rust
-// crates/ksp/src/storegroup/mod.rs, resolve
-let root = layout.store_root();
-let gid = std::fs::metadata(&root)? .gid();
-host::resolve(gid, account)      // gid -> name, no check on the value
-```
-
-Nothing refuses gid 0. On macOS `wheel` **is** gid 0, and a directory's group is
-inherited from its parent, so a store root created under a gid-0 directory.
-reaches `join` as `"wheel"` and the principal joins it.
-
-Observed, on this host:
-
-```
-$ stat -f '%Sg %N' /private/tmp
-wheel /private/tmp                 # gid 0
-
-# root's primary gid is also 0, so a directory root creates under /tmp
-# inherits it. A fixture store root therefore resolves to "wheel".
-
-$ id -Gn ksp-user
-staff wheel everyone localaccounts ...
-$ id -G ksp-user
-20 0 12 61 ...                     # 0 is wheel
-```
-
-`wheel` is gid 0. A member of it is root-equivalent for anything that trusts
-group membership, which is exactly what `agent-do` refuses to grant
-(`tools/agent-do/src/sudoers.rs:57` refuses any account in `admin`/`sudo`/`wheel`,
-"because otherwise the rule quietly becomes a root grant").
-
-The feature that found it does not depend on the cause: **any** store root whose
-directory has gid 0 produces this, on macOS or Linux, whenever the operator's
-store sits directly under a root-group directory — `/tmp` on macOS, or any
-directory whose group is `root` on Linux.
-
-### What it cost
-
-A principal silently gained root-equivalent group membership during a
-provisioning step, and the step reported success. No command afterwards can tell
-that it happened: the binding is to an account, the group is not recorded in the
-deployment, and `status` does not list groups.
-
-The test harness caught it only because the provisioning script refuses to run
-the suite when either account is in `admin`, `sudo` or `wheel` — a guard written
-for a different reason. Without that guard the suite would have run, passed, and
-the membership would have gone unnoticed.
-
-### What a fix has to satisfy
-
-`resolve` refuses a gid that grants root-equivalence, naming the directory the
-gid came from and the directory's group, and saying what to do: create the store
-under a directory whose group the operator controls. The check belongs in
-`storegroup`, before `host::resolve`, so it applies on both platforms and to both
-the name-lookup and the join.
-
-It must not simply refuse gid 0 by name. `wheel` is 0 on macOS and `root` is 0 on
-Linux, and a deployment can legitimately have the store in a directory owned by
-`root` while the *store root itself* carries a different group — the group that
-matters is the store root's, and the refusal has to read that value, not assume
-it. `GroupJoin` already documents the neighbouring trap: *"the store's group is
-inherited from the directory it was created in, so a store under a system-owned
-directory gets a system group"*. That sentence knew the cause and did not refuse
-it.
-
-### How to verify
-
-```bash
-# a directory whose group is 0, with a store inside it
-mkdir -p /tmp/gid0-check && sudo chgrp wheel /tmp/gid0-check
-KSP_STORE=/tmp/gid0-check/store ksp admin user add --unix-user <account>
-id -G <account> | tr ' ' '\n' | grep -qx 0 && echo "STILL JOINS GID 0"
-
-# after the fix: the command refuses, naming the directory and its group
-```
-
-### How it was found
-
-Feature 015, WP05: `principals.rs` was made to consume operator-provisioned
-accounts so it could run on macOS. Its fixtures moved under `/tmp`, because
-root's `TMPDIR` is `0700` and the second account could not traverse into it. The
-provisioning script then refused with *"ksp-user is in wheel"*, which was
-unexpected — the script creates the accounts itself, without `-admin`.
-
-The membership was not a leftover: root's primary gid is 0 and `/private/tmp` is
-gid 0, so the fixture's store root resolved to `wheel` and `join_store_group`
-added the principal to it.
-
----
-
-## D7 — a second home written by `admin user add` is a pre-014 layout this build refuses
-
-**Severity:** functional. Every command from that home refuses with exit 7.
-**Status:** open in the product. Found 2026-11-25 while making the two-account
-suite runnable on macOS (feature 015, WP05).
-
-**Scope: the per-home layout only — no configured store.** Measured 2026-11-25
-with a configured shared store: `admin user add --unix-user --home` followed by
-`status` and `agent enroll` from that second home both exit 0, because
-`registry_present` resolves the registry *through the layout* and a shared store
-puts it where `admin init` wrote it. `policy.cbor` in the home is then just the
-principal's offline copy, which is what it is for. So this defect does not affect
-the topology CF-001 chose; it affects a home given its own store.
+**Severity:** functional. The per-principal import form — the shape a team
+uses to seed a user's subtree — refuses on a clean two-account host.
+**Status:** open. Found 2026-12-06 during the user-manual restructure (feature
+020, WP05), running the manual's chapter 2 import sequence in the macOS guest.
 
 ### What happened
 
-`admin user add --home <target>` writes `policy.cbor` into the target home
-(`crates/ksp/src/admin.rs:832`). The principal registry is **not** written there:
-it lives at `p/<vault>/<admin>/principals.cbor`, under the store
-(`crates/ksp/src/registry.rs:200`).
+`ksp import --help` documents `--to-principal <UUID>`
+("Seal to this principal's key, in their subtree"). On a deployment
+provisioned minutes earlier by `sudo ksp-op setup --yes` (twelve steps ok),
+every invocation of that form refused:
 
-When the target home has its own store — the per-account-home layout CF-001
-describes, with no `KSP_STORE` set — that home then holds `policy.cbor` and
-`deployment.cbor` but no registry. `layout::refusal` treats exactly that
-combination as a layout from before the registry existed and refuses:
-
-```
-ksp: this home holds the pre-014 layout: <target>/policy.cbor exists and no
-     principal registry does; this build cannot read its grants as access edges,
-     has no conversion tool for them, and will not modify the tree — start a fresh
-     deployment, or read the old one with the build that wrote it
-ksp: refused (exit 7: the backend or the host layout cannot admit this lease)
+```bash
+export KSP_HOME=/Users/keyspout/.ksp
+printf "IMPORTED_KEY=imported-value-1\n" > /tmp/test.env
+USER_ID=$(ksp-op home | grep "^USER_ID=" | cut -d= -f2)
+sudo -u keyspout -H env KSP_HOME=$KSP_HOME ksp import \
+  --from-file /tmp/test.env --to-principal "$USER_ID"
 ```
 
-So the handover succeeds, and the home it provisioned is unusable.
+printed
 
-### What it cost
+```
+ksp: `IMPORTED_KEY` could not be sealed into this deployment: the store could
+not be read to find the next version. 0 key(s) were written before it and are recorded,
+so re-running the import reports them `unchanged` and adds only the rest
+ksp: refused (exit 13: the invocation was malformed; the message names the accepted form)
+```
 
-Every command run from that home refuses at the layout gate, including the
-`agent enroll` the delivery path needs. Handing over the Capability
-Configuration (fixed in feature 015) is necessary and not sufficient: a home can
-now hold the configuration and still be refused for this.
+In the same session, as the same account, with the same file:
+
+```bash
+sudo -u keyspout -H env KSP_HOME=$KSP_HOME ksp import \
+  --from-file /tmp/test.env --own
+```
+
+succeeded:
+
+```
+records:   1 written
+  IMPORTED_KEY                     new  v1
+```
+
+The run as the **user** account refuses earlier and differently (`the import
+ledger … could not be written: Permission denied`), which is correct on this
+shape — the ledger lives in the deployment home — but the admin-account
+`--to-principal` refusal above is the divergence: the accepted invocation of
+a documented flag cannot find a store it can read, while its sibling flag
+can.
+
+The refusal message also does not name the accepted form it promises: "could
+not be read to find the next version" names no path, no permission and no
+alternative.
+
+### What it costs
+
+`--to-principal` is how one operator seeds secrets into another principal's
+subtree — exactly the multi-user shape the deployment exists for. It refuses
+on a clean host, with a message that reads like a store-wide failure.
 
 ### What a fix has to satisfy
 
-The gate has to distinguish *"written before the registry existed"* from *"written
-by this build, with the registry in the store"*. The distinguishing fact is
-whether the home's own store holds the registry, or whether a configured shared
-store does — not whether `policy.cbor` and a registry are in the same directory.
+`--to-principal $uuid` on a healthy two-account store must seal the values
+into the named principal's subtree, or refuse with a sentence that names the
+real precondition it failed (which path, which permission, which
+alternative). If the per-principal form is not supported on this backend,
+the help text must not present it as the primary target form.
 
-Either the handover stops writing `policy.cbor` into a home whose registry lives
-elsewhere, or the gate reads the registry from the store rather than assuming it
-must sit beside the policy. The second is the smaller change and matches where
-the registry actually lives; the first removes a file the principal is documented
-to read offline (the policy is her copy of her own grants).
+### Verified by
 
-Whichever is chosen, a test must cover **both** layouts: the shared-store one,
-where the two coincide, and the per-home one, where they do not. The suite missed
-this for the same reason it missed the provisioning handover defects now fixed
-in feature 015: it never ran this layout on either platform.
-
-### How to verify
-
-```bash
-# admin provisions, then enrols a second principal into her own home
-ksp admin init --vault vault-1 --user alice
-ksp admin user add --home <second-home>
-# and then, from that home, the first command any principal runs:
-KSP_HOME=<second-home> ksp status
-# today: exit 7, "this home holds the pre-014 layout"
-```
-
-### How it was found
-
-Feature 015, WP05, on the first run of the suite that got past D6: the
-now-removed D2 test enrolled an agent in the second home, as any delivery
-requires, and the enrol refused with the pre-014 sentence. The home was created seconds earlier by the
-command under test.
+Reproduced three ways: as the user account (expected ledger refusal), as the
+admin account with the password on stdin, and as the admin from a PTY — the
+same store-read refusal each time, while `--own` succeeds between them. The
+`.env` fixture is two lines, plain `KEY=value`.
 
 ---
-
 ## Reporting a new defect
 
 Add an entry here with the five parts above: what happens, what it costs, what a

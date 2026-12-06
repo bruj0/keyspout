@@ -328,6 +328,48 @@ impl FileStore {
     }
 }
 
+/// The directory a listing starts from, which is the deepest one the prefix
+/// names that exists.
+///
+/// # Why the walk does not start at the store root
+///
+/// Measured in the macOS guest on a host `ksp-op setup` had just
+/// provisioned: `p` and `p/vault-1` are `0711` and owned by the admin
+/// account, so the user principal traverses them and cannot list them. Her
+/// own level is `0700` and hers. A walk that began at the root did
+/// `read_dir` on the admin's `0711` directories first and failed there, so
+/// `secret ls` refused with exit 6 for a caller whose own prefix was
+/// perfectly readable (D19).
+///
+/// The directories above a prefix have nothing to contribute: a listing is
+/// confined to the prefix, so reading them can only fail or waste work. The
+/// walk keeps `root` for the path it reports, because a caller indexes into
+/// the store's own namespace rather than into this function's starting
+/// point.
+///
+/// A prefix that names nothing on disk starts at the root. That is not a
+/// fallback to the old behaviour: the walk still prunes every directory the
+/// prefix does not reach, so an absent prefix produces an empty listing from
+/// a store that is readable, which is what a caller asking for a level it
+/// has not written yet should get.
+fn start_dir(root: &Path, prefix: &str) -> std::path::PathBuf {
+    if prefix.is_empty() {
+        return root.to_path_buf();
+    }
+    let mut start = root.to_path_buf();
+    for segment in prefix.split('/') {
+        let next = start.join(segment);
+        match std::fs::symlink_metadata(&next) {
+            // `is_dir` on the metadata below, not on the path: a symlink is
+            // not a directory the store wrote, and descending through one
+            // would leave the root the paths are stripped against.
+            Ok(metadata) if metadata.is_dir() => start = next,
+            _ => break,
+        }
+    }
+    start
+}
+
 impl ksp_record::version::BlobStore for FileStore {
     fn get(&self, path: &str) -> Result<Option<Vec<u8>>, StoreError> {
         let target = self.path(path)?;
@@ -517,7 +559,12 @@ impl ksp_record::version::BlobStore for FileStore {
             }
             Ok(())
         }
-        visit(&self.root, &self.root, prefix, &mut found)?;
+        visit(
+            &self.root,
+            &start_dir(&self.root, prefix),
+            prefix,
+            &mut found,
+        )?;
         found.sort();
         Ok(found)
     }

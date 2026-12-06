@@ -160,8 +160,8 @@ reports `skipped (already done)` for the seven steps that create or seal. The
 sequence it performs:
 
 ```bash
-sudo -n ksp-op setup --passphrase-file "$PASS"      # creates the deployment
-sudo -n ksp-op setup --passphrase-file "$PASS"      # must report "skipped (already done)"
+sudo -n ksp-op setup --yes < "$PASS"                # creates the deployment; --yes answers the plan prompt
+sudo -n ksp-op setup --yes < "$PASS"                # must report "skipped (already done)"
 ksp-op status                                        # must exit 0
 ksp-op reset --yes --dry-run                         # may
 sudo -n ksp-op reset --yes                           # removes it

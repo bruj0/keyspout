@@ -499,8 +499,13 @@ struct RecordedRoot {
 }
 
 /// The on-disk record of which principal owns which root.
+///
+/// `pub(crate)` because [`plan_reconciliation`] takes one, and a signature whose
+/// input type is more private than the function is a warning the compiler is right
+/// about. The format stays private to this module: nothing outside it constructs
+/// or edits a record, they only read one through [`audit`].
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-struct LayoutRecord {
+pub(crate) struct LayoutRecord {
     roots: Vec<RecordedRoot>,
 }
 
@@ -1234,6 +1239,199 @@ pub fn rebind_file_owner(root: &Path, path: &Path, owner: u32) -> Result<(), Lay
     write_record(root, &record)
 }
 
+/// Record every recorded directory root against the owner it has **now**.
+///
+/// A root's expected owner is the account that created it, which is the right
+/// answer when the process that provisions the deployment also owns it. It is the
+/// wrong answer after a handover: `ksp-op setup` runs the provisioning under
+/// `sudo`, so the record claims root, and step 4 then gives the tree to the
+/// administrator. Measured on a live deployment: eight of sixteen roots reported
+/// `owned by uid 502; expected … uid 0`, and because most of them are `refusal`
+/// rows, `layout::refusal` then refuses the first delivery with "a protected root
+/// has drifted, so no record will be read or written".
+///
+/// Re-recording is deliberate rather than automatic: FR-024 makes a recorded owner
+/// a claim from the past, which is why nothing overwrites it silently. This is the
+/// one caller entitled to, because it runs immediately after the owner changed by
+/// design, and it reads the owner from the disk rather than taking one on trust.
+///
+/// Roots already recorded against their current owner are left untouched, so a
+/// second run writes nothing.
+pub fn record_handover_owner(root: &Path) -> Result<(), LayoutError> {
+    use std::os::unix::fs::MetadataExt as _;
+
+    let mut record = read_record(root);
+    let mut changed = false;
+    for spec in table(root) {
+        if spec.kind != RootKind::Directory {
+            continue;
+        }
+        // Only rows this record already names: a row it never recorded stays
+        // unrecorded, because the audit reports "no record" honestly and a
+        // missing entry is not the drift this function exists to correct.
+        let Some(recorded) = record.owner_of(&spec.path) else {
+            continue;
+        };
+        let Ok(metadata) = std::fs::symlink_metadata(&spec.path) else {
+            continue;
+        };
+        if recorded == metadata.uid() {
+            continue;
+        }
+        record.replace_owner(&spec.path, metadata.uid());
+        changed = true;
+    }
+    if changed {
+        write_record(root, &record)?;
+    }
+    Ok(())
+}
+
+/// Bring the record into agreement with the tree after a recursive handover.
+///
+/// # The two directions, and why they differ
+///
+/// A recursive `chown` over the deployment is what makes the tree writable: the
+/// layout record file is one of the files it takes, and the administrator rewrites
+/// it on every later command. So the handover must stay recursive.
+///
+/// That same recursion takes files whose owner is **another principal by design**.
+/// `vault.cbor` belongs to the user, and [`record_file_owner`] recorded that as the
+/// thing the audit expects. A first run hides the theft, because step 8 hands the
+/// vault back; a second run skips step 8 (the vault exists) and the deployment is
+/// left with one drifted root that refuses every administrative write:
+///
+/// ```text
+/// no administrative write will touch a drifted layout: … vault.cbor is mode 0600
+/// owned by uid 502; expected file mode 0600 owned by uid 501
+/// ```
+///
+/// So the two kinds are reconciled in opposite directions:
+///
+/// - **Directories** take the owner they have now. The handover set it to the
+///   administrator on purpose, and the record's old value — root, from a
+///   provisioning run under `sudo` — is the stale one.
+/// - **Files** keep the owner the record already claims, and the file is `chown`ed
+///   to it. A file's owner is a decision a specific step made (`bind_vault` gives
+///   the vault to the user), not something a handover can infer, so the record is
+///   the authority rather than the disk.
+///
+/// # Why it moves the file rather than only the record
+///
+/// Recording a new owner without moving the file would describe a tree that is not
+/// there, and the next audit would report the same drift against the new claim. The
+/// one exception is a file the record does not name yet: it is left alone, because
+/// no decision has been made about it and inventing one is how a rebind becomes
+/// invisible (FR-024).
+///
+/// Idempotent: a tree that already agrees is not written.
+pub fn reconcile_layout_owners(root: &Path) -> Result<(), LayoutError> {
+    use std::os::unix::fs::MetadataExt as _;
+
+    let mut record = read_record(root);
+    let actions = plan_reconciliation(&record, &table(root), |path| {
+        std::fs::symlink_metadata(path).ok().map(|md| md.uid())
+    });
+
+    let mut changed = false;
+    for action in actions {
+        match action {
+            ReconcileAction::Record { path, owner } => {
+                record.replace_owner(&path, owner);
+                changed = true;
+            }
+            ReconcileAction::Restore { path, owner } => {
+                std::os::unix::fs::chown(&path, Some(owner), None).map_err(|_| {
+                    LayoutError::Unwritable {
+                        path: path.display().to_string(),
+                    }
+                })?;
+            }
+        }
+    }
+    if changed {
+        write_record(root, &record)?;
+    }
+    Ok(())
+}
+
+/// One change the reconciliation makes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReconcileAction {
+    /// Re-record a directory row against the owner it has on disk.
+    Record {
+        /// The row's path.
+        path: std::path::PathBuf,
+        /// The uid on disk, which is the one the record will claim.
+        owner: u32,
+    },
+    /// Move a file back to the owner the record already claims.
+    Restore {
+        /// The row's path.
+        path: std::path::PathBuf,
+        /// The uid the record names, which is the one the file will get.
+        owner: u32,
+    },
+}
+
+/// Decide what [`reconcile_layout_owners`] should do, without doing it.
+///
+/// Split from the action because the halves fail differently, and only one can be
+/// tested without privilege: re-recording a directory is a write this process may
+/// already be allowed to make, while restoring a file is a `chown` that needs root
+/// unless the owner is the caller. A test that needs root is a test the suite
+/// cannot run on every host; a decision that returns what it would do is a test the
+/// suite runs everywhere. This is the same split the repo already makes for a rule
+/// that depends on file ownership.
+///
+/// The caller supplies the measurement — a path's current owner — so the decision
+/// is a pure function of the record, the rows and that answer.
+///
+/// `pub(crate)` rather than `pub`: the inputs are two private types (`LayoutRecord`
+/// and `RootSpec`), so a public signature would leak them. The test that exercises
+/// it lives in this module, which is where a private signature is still reachable.
+pub(crate) fn plan_reconciliation(
+    record: &LayoutRecord,
+    rows: &[RootSpec],
+    current_owner: impl Fn(&std::path::Path) -> Option<u32>,
+) -> Vec<ReconcileAction> {
+    let mut actions = Vec::new();
+    for spec in rows {
+        // A root that is not there yet is not a disagreement.
+        let Some(current) = current_owner(&spec.path) else {
+            continue;
+        };
+        match spec.kind {
+            RootKind::Directory => {
+                if record
+                    .owner_of(&spec.path)
+                    .is_some_and(|seen| seen != current)
+                {
+                    actions.push(ReconcileAction::Record {
+                        path: spec.path.clone(),
+                        owner: current,
+                    });
+                }
+            }
+            RootKind::File => {
+                // A file row this record does not name has no decision behind it,
+                // and the audit already reports it as unrecorded rather than as
+                // drift. Leave it to the step that writes it.
+                let Some(recorded) = record.owner_of(&spec.path) else {
+                    continue;
+                };
+                if recorded != current {
+                    actions.push(ReconcileAction::Restore {
+                        path: spec.path.clone(),
+                        owner: recorded,
+                    });
+                }
+            }
+        }
+    }
+    actions
+}
+
 /// Why a delivery may not proceed: one drifted root, named.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
@@ -1811,6 +2009,113 @@ mod tests {
             Err(LayoutError::Unusable { path, .. }) => assert!(path.contains("admin")),
             other => panic!("a symlinked key root must be refused, got {other:?}"),
         }
+    }
+
+    /// Re-recording the handover clears the drift the handover itself created.
+    ///
+    /// The reproduction is the one measured on a live host: the record claims the
+    /// owner that created the roots while the roots are owned by somebody else,
+    /// which is exactly what `ksp-op setup` produces when provisioning runs under
+    /// `sudo` and step 4 then gives the tree away. The drift is not cosmetic:
+    /// `refusal` gates every delivery on the `refusal` rows among these.
+    #[test]
+    fn re_recording_the_handover_clears_the_drift_it_caused() {
+        use std::os::unix::fs::MetadataExt as _;
+
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("ksp");
+        ensure(&root).unwrap();
+
+        // Damage the record the way `sudo` does: claim every root belongs to a uid
+        // that does not own it. This is a *record* edit, not a filesystem one, so
+        // it needs no privilege and works on any host.
+        let mut record = read_record(&root);
+        let actual = std::fs::metadata(&root).unwrap().uid();
+        let wrong = actual.wrapping_add(1);
+        for spec in table(&root)
+            .into_iter()
+            .filter(|spec| spec.kind == RootKind::Directory)
+        {
+            record.replace_owner(&spec.path, wrong);
+        }
+        write_record(&root, &record).unwrap();
+
+        assert!(
+            refusal(&root).is_some(),
+            "the fixture must reproduce the defect before the fix is measured"
+        );
+
+        record_handover_owner(&root).unwrap();
+
+        assert!(
+            refusal(&root).is_none(),
+            "after re-recording, no protected root may be reported as drifted"
+        );
+    }
+
+    /// The two kinds move in opposite directions, and the decision is pure.
+    ///
+    /// A test that drove the real `chown` would need root, so it could not run on
+    /// every host — and the first version of this test proved nothing: its file row
+    /// did not exist on disk, so the loop skipped it and a mutation that made files
+    /// follow the disk still passed. The decision is split out for that reason, and
+    /// this drives it with a supplied measurement.
+    #[test]
+    fn the_reconciliation_moves_each_kind_the_way_its_authority_did() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("ksp");
+        ensure(&root).unwrap();
+
+        let me = std::fs::metadata(&root).unwrap().uid();
+        let other = me.wrapping_add(1);
+
+        let rows = table(&root);
+        let directory = rows
+            .iter()
+            .find(|spec| spec.kind == RootKind::Directory && spec.path != root)
+            .expect("the table has a directory row below the root");
+        let file = rows
+            .iter()
+            .find(|spec| spec.kind == RootKind::File)
+            .expect("the table has a file row");
+
+        // Both records are wrong, in opposite ways: the directory's record is stale
+        // (it claims `other`, the disk says `me`), and the file's record is the
+        // authority (`other`) while the disk says `me`.
+        let mut record = read_record(&root);
+        record.replace_owner(&directory.path, other);
+        record.replace_owner(&file.path, other);
+
+        // Neither path exists on disk yet, and the measurement supplies the two
+        // owners directly. Nothing here needs a privileged write.
+        //
+        // Both rows answer `me` on purpose: the point is that the *record* decides
+        // the direction, not the disk. If the disk's answer were the thing under
+        // test, a fixture with two different answers could pass a rule that reads
+        // the wrong one.
+        let actions = plan_reconciliation(&record, &rows, |path| {
+            if path == directory.path || path == file.path {
+                Some(me)
+            } else {
+                None
+            }
+        });
+
+        assert!(
+            actions.contains(&ReconcileAction::Record {
+                path: directory.path.clone(),
+                owner: me,
+            }),
+            "a directory must be re-recorded against the owner on disk; got: {actions:?}"
+        );
+        assert!(
+            actions.contains(&ReconcileAction::Restore {
+                path: file.path.clone(),
+                owner: other,
+            }),
+            "a file must be restored to the owner the record claims, not re-recorded \
+             to the disk's; got: {actions:?}"
+        );
     }
 
     #[test]

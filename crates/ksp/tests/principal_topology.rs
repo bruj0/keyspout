@@ -351,3 +351,96 @@ fn the_fixture_builds_every_home_the_acceptance_criteria_name() {
     // mint does not have to guess it.
     assert_eq!(PASSWORD, "a long enough password");
 }
+
+/// A handover into a home with no store of its own is refused before anything
+/// is written, and the refusal names the shape that works.
+///
+/// This is D7. Measured 2026-12-06: the home such a handover produced held
+/// `policy.cbor`, `deployment.cbor`, `layout.cbor` and a private `store/`, and
+/// no file in it named any other store. That is byte-for-byte the shape a
+/// genuine pre-014 tree has, so `require_current` refuses every command from it;
+/// and removing the refusal instead was measured to write records into the
+/// target's own store while the registry stayed in the admin's, which nobody is
+/// told about.
+///
+/// # Why this fixture builds its own admin home
+///
+/// The shared-store fixture cannot express this defect: with `KSP_STORE` unset
+/// its admin home has no registry either, so the gate refuses the *admin's*
+/// layout first and the target is never reached. The shape under test is the
+/// per-home one, where the admin owns a store with the registry in it and the
+/// target would get a second, empty store.
+#[test]
+fn a_handover_into_a_home_with_no_store_is_refused_naming_the_accepted_shape() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let admin_home = root.path().join("admin-home");
+    let target = root.path().join("second-home");
+    std::fs::create_dir_all(&admin_home).unwrap();
+
+    let run = |argv: &[&str], stdin: Option<&str>| -> (i32, String) {
+        let mut command = std::process::Command::new(support::ksp());
+        command
+            .env("KSP_HOME", &admin_home)
+            .env_remove("KSP_STORE")
+            .args(argv)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .stdin(if stdin.is_some() {
+                std::process::Stdio::piped()
+            } else {
+                std::process::Stdio::null()
+            });
+        let mut child = command.spawn().expect("the binary runs");
+        if let Some(text) = stdin {
+            use std::io::Write;
+            child
+                .stdin
+                .take()
+                .expect("stdin is piped")
+                .write_all(text.as_bytes())
+                .expect("the child reads its password");
+        }
+        let output = child.wait_with_output().expect("the child finishes");
+        (
+            output.status.code().unwrap_or(-1),
+            String::from_utf8_lossy(&output.stdout).to_string()
+                + &String::from_utf8_lossy(&output.stderr),
+        )
+    };
+
+    // The admin's own store, with the registry in it: this layout is current,
+    // and it is what the gate must keep accepting.
+    let (code, output) = run(
+        &["admin", "init", "--vault", "vault-1", "--user", "alice"],
+        None,
+    );
+    assert_eq!(code, exit::SUCCESS, "admin init failed: {output}");
+
+    let (code, output) = run(
+        &[
+            "admin",
+            "user",
+            "add",
+            "--home",
+            target.to_str().expect("a UTF-8 temporary path"),
+        ],
+        Some(PASSWORD),
+    );
+    assert_eq!(
+        code,
+        exit::CAPABILITY_REFUSAL,
+        "a handover with no shared store is a capability refusal: {output}"
+    );
+    assert!(
+        output.contains("KSP_STORE"),
+        "the refusal names the variable that makes the handover work: {output}"
+    );
+    assert!(
+        !target.join("policy.cbor").exists(),
+        "no policy is written into a home that would be refused: {output}"
+    );
+    assert!(
+        !target.join("store").exists(),
+        "no private store is created in the target: {output}"
+    );
+}

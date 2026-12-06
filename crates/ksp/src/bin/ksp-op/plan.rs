@@ -274,6 +274,14 @@ pub struct Step {
     pub purpose: &'static str,
     /// The argv to execute, with the account it runs as.
     pub action: Action,
+    /// A second action, run only when the first succeeded.
+    ///
+    /// The handover is the case: the `chown` changes the owner and the record has
+    /// to be repaired only after it worked. Kept on the step rather than given its
+    /// own line so the documented step numbers do not shift, and because the two
+    /// halves answer one question — did the tree end up owned and recorded as
+    /// owned by the administrator.
+    pub then: Option<Action>,
     /// What proves this step already ran, so a re-run skips it.
     ///
     /// Measured: `admin init`, `admin seal-vault` and `agent enroll` each refuse a
@@ -289,6 +297,17 @@ pub enum SkipWhen {
     Never,
     /// Skip when this path exists.
     PathExists(PathBuf),
+    /// Skip when this path exists **with exactly this mode**.
+    ///
+    /// # Why existence alone is the wrong question for the deployment home
+    ///
+    /// Measured on a macOS guest 2026-12-05: creating the administrator account
+    /// makes macOS create her home at `0755`, and step 2 then skipped because the
+    /// path existed. The step was skipped exactly when it was needed, so the home
+    /// stayed `0755`, the result reported `home: not applied`, and a settled
+    /// deployment could never be `changed=0`. `ensure_dir` already corrects the
+    /// mode; what it did not get was the chance to run.
+    PathHasMode(PathBuf, u32),
     /// Skip when the administrator account already exists.
     AccountExists,
     /// Skip when an agent is already enrolled under the given display name.
@@ -313,6 +332,9 @@ impl SkipWhen {
         match self {
             Self::Never => false,
             Self::PathExists(path) => path.exists(),
+            // Reads the filesystem and no environment, so a test can ask it
+            // directly rather than building an `Env` it does not use.
+            Self::PathHasMode(path, mode) => mode_of(path) == Some(*mode),
             Self::AccountExists => {
                 let home = env.home();
                 // The account comes from the environment, not a literal: a run
@@ -440,6 +462,18 @@ pub(crate) fn account_home(account: &str) -> Option<PathBuf> {
     }
 }
 
+/// The permission bits at a path, if it can be read.
+///
+/// The mode read back can carry the file type on some platforms, so the bits are
+/// masked here. One reader for one question: a second `metadata` call elsewhere
+/// would be free to mask differently.
+fn mode_of(path: &std::path::Path) -> Option<u32> {
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::metadata(path)
+        .ok()
+        .map(|m| m.permissions().mode() & 0o7777)
+}
+
 /// The uid of an account, or `None` when it cannot be read.
 ///
 /// `None` rather than a sentinel value: a caller comparing against a made-up uid
@@ -461,6 +495,14 @@ fn uid_of(account: &str) -> Option<u32> {
 pub enum Action {
     /// Run as the administrator account.
     AsAdmin(Vec<String>),
+    /// Run as the administrator, and **print what it printed**.
+    ///
+    /// Every other variant keeps the child's stdout to itself, which is right for
+    /// a step whose question is whether it succeeded. `status` is the opposite: its
+    /// output is the answer. Without this variant `status` reported three `ok`
+    /// lines and dropped the binding, the permissions, the grants and the records,
+    /// so a healthy deployment and an empty one looked identical.
+    AsAdminReported(Vec<String>),
     /// Run as the administrator, feeding the passphrase to the child on stdin.
     ///
     /// A separate variant rather than a flag on [`Self::AsAdmin`], because the
@@ -521,6 +563,23 @@ pub enum Action {
     /// The mode is preserved: `chown -R` changes the owner, not the permissions,
     /// and those are the ones the layout set.
     GiveTreeToAdmin,
+    /// Re-record the layout roots against the owner the handover gave them.
+    ///
+    /// A separate action from [`Self::GiveTreeToAdmin`] because the two are
+    /// different jobs: the `chown` changes the owner, and this changes the record
+    /// from the owner the roots had when they were created to the owner they have
+    /// now. Folding it into the `chown` would put the record's contents inside a
+    /// step named after a filesystem operation, and the record is what
+    /// `layout::refusal` reads before it allows a delivery.
+    RecordTreeOwner,
+    /// Record every protected root against the owner it has now.
+    ///
+    /// Separate from [`Self::RecordTreeOwner`] because it runs on a different
+    /// condition. That one belongs to the handover and runs only when the handover
+    /// ran; this one repairs a deployment provisioned before it existed, where the
+    /// handover is skipped and the record is still wrong. Both are idempotent, so
+    /// an overlap costs one cheap read.
+    RepairLayout,
     /// Remove a directory tree, as root.
     RemoveTree(PathBuf),
     /// A statement about the deployment rather than work on it.
@@ -552,6 +611,7 @@ impl Action {
     pub fn argv(&self) -> Option<&[String]> {
         match self {
             Self::AsAdmin(argv)
+            | Self::AsAdminReported(argv)
             | Self::AsAdminSealed(argv)
             | Self::AsUser(argv)
             | Self::AsRoot(argv)
@@ -567,6 +627,17 @@ impl Step {
         Self {
             purpose,
             action: Action::AsAdmin(argv.iter().map(|s| (*s).to_string()).collect()),
+            then: None,
+            skip_when,
+        }
+    }
+
+    /// A step that runs an argv as the administrator and prints its output.
+    pub fn as_admin_reported(purpose: &'static str, argv: &[&str], skip_when: SkipWhen) -> Self {
+        Self {
+            purpose,
+            action: Action::AsAdminReported(argv.iter().map(|s| (*s).to_string()).collect()),
+            then: None,
             skip_when,
         }
     }
@@ -577,6 +648,7 @@ impl Step {
         Self {
             purpose,
             action: Action::AsAdminSealed(argv.iter().map(|s| (*s).to_string()).collect()),
+            then: None,
             skip_when,
         }
     }
@@ -586,6 +658,7 @@ impl Step {
         Self {
             purpose,
             action: Action::AsUser(argv.iter().map(|s| (*s).to_string()).collect()),
+            then: None,
             skip_when,
         }
     }
@@ -595,6 +668,7 @@ impl Step {
         Self {
             purpose,
             action: Action::AsRootSealed(argv.iter().map(|s| (*s).to_string()).collect()),
+            then: None,
             skip_when,
         }
     }
@@ -604,6 +678,7 @@ impl Step {
         Self {
             purpose,
             action: Action::AsRoot(argv.iter().map(|s| (*s).to_string()).collect()),
+            then: None,
             skip_when,
         }
     }
@@ -613,6 +688,7 @@ impl Step {
         Self {
             purpose,
             action: Action::Note(purpose),
+            then: None,
             skip_when: SkipWhen::Never,
         }
     }
@@ -638,20 +714,38 @@ USAGE
   ksp-op <command> [options]
 
 COMMANDS
-  setup     Create the administrator, provision the layout, initialise the
-            deployment, seal the admin vault and enrol the agent. Idempotent:
-            a second run skips every step that already ran.
+  setup [plan|apply]
+            Observe the host, write the observation to <home>/setup/state.json,
+            print the per-resource delta, and ask whether to apply.
+
+            A bare `setup` is `setup plan`, and plan is the default because a
+            deployment is created by reading the delta first.
+
+  setup plan   Observe and show the delta, then ask. Reads no passphrase.
+  setup apply  Show the same delta and perform it, writing a numbered result
+               file under <home>/setup/.
   status    Report what is deployed, as the administrator.
   reset     Remove a deployment. Refuses without --yes.
-  ksp       Run `ksp` as you, passing every argument through unchanged.
-  asadmin   Run `ksp` as the administrator, passing every argument through.
+  asadmin   Run `ksp` as the administrator account, passing every argument
+            through. For the commands that need the admin's keys.
   home      Print the resolved home and store root, then exit.
   help      Print this text.
+
+WHAT IS NOT HERE
+  A user-side `ksp`. A command you run as yourself — `ksp secret share`,
+  `ksp run`, `ksp principal list` — is `ksp`, and it is `ksp` whatever is
+  installed. The administrator's commands are `ksp-op asadmin …`, because that
+  account is a different UNIX account and the line that runs as it is not the
+  line you would type by hand.
 
 SETUP OPTIONS
   --vault <name>            Vault to create.            Default: vault-1
   --admin-account <name>    Account that owns the store. Default: keyspout
-  --dry-run                 Print the plan; change nothing. Reads no password.
+  --dry-run, --no-apply, --plan-only
+                            Print the delta; write no state file and change
+                            nothing. Reads no password.
+  --yes                     Answer the prompt in advance. With --no-apply it is
+                            a usage error.
 
 RESET OPTIONS
   --yes                     Required. Names the vault it will delete.
@@ -666,7 +760,8 @@ PATHS
 EXIT CODES
   0  the command ran
   1  a step was refused; the refusal names what to fix
-  2  the command line was not understood
+  2  the command line was not understood, including --yes with --no-apply
+  3  plan could not measure a resource, so the plan is incomplete
 ";
 
 #[cfg(test)]
@@ -734,6 +829,52 @@ mod tests {
             0,
             "the user must not be able to enumerate the home: the admin key root \
              is inside it"
+        );
+    }
+
+    /// A home that exists with the wrong mode is not a satisfied precondition.
+    ///
+    /// Measured on a macOS guest 2026-12-05: creating the administrator account
+    /// makes macOS create her home at `0755`, and the step that sets `0711`
+    /// skipped because the path existed. It skipped exactly when it was needed,
+    /// so the home stayed `0755` and the result reported `home: not applied` on a
+    /// run that had otherwise succeeded.
+    ///
+    /// The two fixtures differ only in the mode, so this fails if the condition
+    /// is existence rather than the mode.
+    #[test]
+    fn a_home_with_the_wrong_mode_does_not_satisfy_the_step() {
+        use std::os::unix::fs::PermissionsExt as _;
+
+        // The condition reads the filesystem and no environment, so the test
+        // asks the same reader the condition asks. A local re-implementation
+        // would pass while the condition disagreed with it.
+        fn satisfies(path: &std::path::Path, mode: u32) -> bool {
+            match SkipWhen::PathHasMode(path.to_path_buf(), mode) {
+                SkipWhen::PathHasMode(p, m) => mode_of(&p) == Some(m),
+                _ => unreachable!("the fixture is a mode condition"),
+            }
+        }
+
+        let temp = tempfile::tempdir().expect("a temp dir");
+        let home = temp.path().join("ksp");
+        std::fs::create_dir(&home).expect("the directory is created");
+
+        std::fs::set_permissions(&home, std::fs::Permissions::from_mode(0o755))
+            .expect("a wrong mode is set");
+        assert!(
+            !satisfies(&home, ksp::layout::HOME_MODE),
+            "a 0755 home must not satisfy a 0711 precondition"
+        );
+
+        std::fs::set_permissions(
+            &home,
+            std::fs::Permissions::from_mode(ksp::layout::HOME_MODE),
+        )
+        .expect("the expected mode is set");
+        assert!(
+            satisfies(&home, ksp::layout::HOME_MODE),
+            "a home already at the expected mode must skip"
         );
     }
 
