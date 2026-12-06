@@ -22,6 +22,52 @@ hand before tagging if you want the answer without the whole gate:
 ./scripts/ksp-changelog.sh 1.4.0      # a stated version
 ```
 
+## [1.3.1] - 2026-12-06
+
+### Fixed
+
+- A listing walked from the store root, so `secret ls` refused at exit 6 on a
+  host where the caller's own level was readable but the admin-owned directories
+  above it were not. It now starts at the deepest directory the prefix names.
+- `admin user add --home` wrote a home in a shape this build refuses, and named
+  no other store anywhere. It now refuses before the first write and names the
+  store and the variable the handover needs.
+- `ksp-op status` reported a `0711` principal root as a partial listing. That
+  mode is the design, so it is no longer reported as a fault.
+- `admin user add` joined the principal to a group whose gid is 0 — `wheel` on
+  macOS, `root` on Linux — which silently granted root-equivalent rights while
+  provisioning reported success.
+
+### ksp-op: deployment orchestration
+
+A second binary, `ksp-op`, runs the twelve provisioning steps with the right
+account for each — the administrator for `ksp init`, `admin init` and
+`admin user add`, the user for `agent enroll`, because a key bundle owned by
+root is a delivery that refuses naming missing key material rather than the
+ownership problem behind it.
+
+- `setup` is `setup plan`: it observes the host, writes the observation, prints
+  a per-resource delta and asks before changing anything. `--no-apply` writes
+  nothing at all. `setup apply` performs the same delta and writes a numbered
+  result file under `<home>/setup/`.
+- `status` reports what is deployed, as the administrator.
+- `asadmin` runs `ksp` as the administrator, passing every argument through.
+
+### Machine-readable output
+
+Every command that reports a result emits **one JSON document** with `--json`,
+including its refusals. The document is internally tagged on `kind`, so a
+consumer dispatches on one field instead of guessing from the shape, and a
+refusal carries the same `status` and `reason` a success carries.
+
+### Naming a principal or an agent
+
+`ksp principal list` and `ksp agent list` name the UUIDs that every record path,
+grant and report uses. Every command that takes an agent accepts either the UUID
+or the display name `agent list` prints, and the UUID wins; a name that matches
+nothing refuses with the list of agents the host holds instead of reporting
+missing key material.
+
 ## [1.3.0] - 2026-11-28
 
 `ksp import`: one command reads secrets out of a file or an external manager and

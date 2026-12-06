@@ -15,6 +15,7 @@ target/
 # Local scratch
 _artifacts/
 tmp/
+scratch/
 *.log
 .DS_Store
 

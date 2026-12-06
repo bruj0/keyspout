@@ -66,6 +66,35 @@ pub enum AgentError {
          agents it could decode"
     )]
     Unreadable(String),
+    /// No agent on this host is named by the value given.
+    ///
+    /// Its own variant so the caller is told what this host *does* hold. The
+    /// generic `MISSING_KEY` sentence sent a reader looking for a corrupt key
+    /// file when the only problem was a name nothing matched (D24).
+    #[error("no agent on this host is named '{text}'; this host holds: {known}")]
+    UnknownAgent {
+        /// The value that matched no UUID and no display name.
+        text: String,
+        /// Every agent this host holds, already rendered for a single sentence.
+        known: KnownAgents,
+    },
+}
+
+/// The agents a refusal lists, rendered for one sentence.
+///
+/// A `Vec<String>` interpolates as `["a", "b"]`, brackets included, which reads
+/// as a debug dump rather than as an answer. This wraps the same data with the
+/// rendering the sentence needs.
+#[derive(Debug)]
+pub struct KnownAgents(pub Vec<String>);
+
+impl std::fmt::Display for KnownAgents {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.0.is_empty() {
+            return f.write_str("none recorded on this host");
+        }
+        f.write_str(&self.0.join(", "))
+    }
 }
 
 impl AgentError {
@@ -79,8 +108,11 @@ impl AgentError {
             // A malformed identity and a taken display name are the caller's
             // mistake, and both messages name the accepted form. `INTERNAL` told
             // an agent to report a crash where the right response was to fix its
-            // own invocation.
-            Self::Identity(_) | Self::AlreadyEnrolled { .. } => exit::USAGE,
+            // own invocation. A value that names no agent is the same class: the
+            // caller has to supply a different one.
+            Self::Identity(_) | Self::AlreadyEnrolled { .. } | Self::UnknownAgent { .. } => {
+                exit::USAGE
+            }
             // A file that cannot be decoded is missing usable key material rather
             // than an internal bug: re-running will not decode it, and the operator
             // has a file to replace. `MISSING_KEY` is the code every other surface
@@ -113,6 +145,57 @@ fn enrolled_as(layout: &Layout, display_name: &str) -> Option<AgentId> {
         }
     }
     None
+}
+
+/// Resolve the agent a read-only command was given, by UUID or by display name.
+///
+/// # Why a name is accepted here
+///
+/// `agent list` prints a display name beside every agent's UUID, so a reader who
+/// copies a row has two identifiers and no way to tell which command wants
+/// which. `pubkey` and `rotate` took only the UUID and answered a name with
+/// `MISSING_KEY` — "key material is missing or unreadable" — which names a
+/// problem the caller does not have (D24, D25).
+///
+/// The UUID is tried first and wins outright: it is the identity, and a display
+/// name is mutable metadata, so a stale name must never shadow a live UUID.
+///
+/// # Why an unmatched name is a refusal that names the fix
+///
+/// A name that resolves to nothing is not a broken deployment, so it must not be
+/// reported as one. The refusal lists the agents this host holds, which is the
+/// answer the caller needed and the one sentence that makes the next command
+/// obvious.
+pub fn resolve_agent(layout: &Layout, text: &str) -> Result<AgentId, AgentError> {
+    if let Ok(identity) = AgentId::parse(text) {
+        return Ok(identity);
+    }
+    enrolled_as(layout, text).ok_or_else(|| AgentError::UnknownAgent {
+        text: text.to_string(),
+        known: known_agents(layout),
+    })
+}
+
+/// Every display name and UUID this host holds, for a refusal to list.
+///
+/// Empty when the directory is absent or unreadable: a refusal that named an
+/// error while describing the agents would bury the answer it exists to give.
+fn known_agents(layout: &Layout) -> KnownAgents {
+    let Ok(entries) = std::fs::read_dir(layout.enrolments_dir()) else {
+        return KnownAgents(Vec::new());
+    };
+    let mut known = Vec::new();
+    for entry in entries.flatten() {
+        let Ok(stored) = StoredEnrolment::load(&entry.path()) else {
+            continue;
+        };
+        known.push(match stored.display_name {
+            Some(name) => format!("{name} ({})", stored.identity),
+            None => stored.identity.to_string(),
+        });
+    }
+    known.sort();
+    KnownAgents(known)
 }
 
 fn key_store(layout: &Layout) -> Result<KeyStore, AgentError> {
@@ -352,7 +435,18 @@ pub fn run<W: std::io::Write>(
             }
         },
         crate::commands::AgentCommand::Pubkey { agent } => {
-            let path = layout.enrolment_file(agent);
+            // Resolved, not parsed: `agent list` prints a display name beside
+            // each UUID, so a reader may reasonably copy either (D24). The
+            // resolved identity is what names the enrolment file, because a
+            // display name is metadata and never a path.
+            let identity = match resolve_agent(layout, agent) {
+                Ok(identity) => identity,
+                Err(error) => {
+                    let _ = emitter.refusal(&error.to_string());
+                    return Outcome::Failed(error.exit_code());
+                }
+            };
+            let path = layout.enrolment_file(&identity.to_string());
             match StoredEnrolment::load(Path::new(&path)) {
                 Ok(stored) => {
                     let report = Report::Identity(crate::output::PublicIdentity {

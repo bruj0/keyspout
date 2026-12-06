@@ -118,8 +118,34 @@ pub struct AgentListing {
     pub fingerprint: String,
 }
 
-/// An identity's public halves, and the fingerprint that binds them.
+/// One principal, as a listing names it.
 ///
+/// Every field is public material: a UUID, a role, a display name, the account
+/// that owns the principal's home, and the two key identifiers. Nothing that could
+/// be a private half has a route into this structure — the registry this is built
+/// from holds none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PrincipalListing {
+    /// The principal UUID every record path and grant names.
+    pub identity: String,
+    /// `admin` or `user`.
+    pub role: String,
+    /// The display name recorded at enrolment, when there is one.
+    pub name: Option<String>,
+    /// The UNIX account bound to this principal, when one was recorded.
+    ///
+    /// `None` for the administrator on purpose: an admin is identified by its
+    /// signing key, not by an account, and `ksp policy list` — the caller-scoped
+    /// read — therefore refuses when run as that account. A field that guessed an
+    /// account would make that refusal look like a bug.
+    pub account: Option<String>,
+    /// The ID naming this principal's Ed25519 signing key.
+    pub signing_key_id: String,
+    /// The ID naming this principal's X25519 recipient key, when its vault exists.
+    pub recipient_key_id: Option<String>,
+}
+
+/// An identity's public halves, and the fingerprint that binds them.///
 /// Every field here is public by construction: a fingerprint is a digest and a
 /// public key is a public key. Nothing that could be a private half has a route
 /// into this structure.
@@ -613,6 +639,19 @@ pub enum Report {
         /// The enrolled agents, ordered by identity.
         agents: Vec<AgentListing>,
     },
+    /// The principals this deployment holds, as a listing.
+    ///
+    /// The UUID is what every record path, every grant's `--user` and every
+    /// report names, and nothing printed it as a field of its own. An operator
+    /// asking "which identifier do I grant to" had to find `/store/p/<vault>` and
+    /// read a directory name, because the record listed its principals nowhere.
+    ///
+    /// A struct variant for the same serde reason `Agents` is.
+    Principals {
+        /// The principals, ordered by role and then by identifier: the admin
+        /// first, so a reader's eye lands on the account that signs.
+        principals: Vec<PrincipalListing>,
+    },
     /// The policy this host holds, as a read-back rather than a write.
     Policy(HeldPolicyView),
     /// The policies one listing selected, with the total it matched.
@@ -942,8 +981,38 @@ impl<W: Write> Emitter<W> {
     /// to carry secrets, and the subsystems that could see a value have no way to
     /// put one in a message — but a caller must still pass a message it built,
     /// never a formatted error from an unexpected path.
+    ///
+    /// # Why there is a JSON branch at all
+    ///
+    /// `--json` promises one document per invocation, and a refusal used to break
+    /// that promise: an agent got an object on success and `ksp: ...` prose on
+    /// failure, with no field to branch on. A consumer could not tell a refusal
+    /// from a corrupted stream. The object names the exit code when the caller
+    /// supplied one, so a script reads `status` rather than a sentence.
     pub fn refusal(&mut self, message: &str) -> std::io::Result<()> {
-        writeln!(self.sink, "ksp: {message}")
+        self.refusal_with_code(0, message)
+    }
+
+    /// Print a refusal that carries the exit code it will produce.
+    ///
+    /// `0` means the caller did not supply one, which is the case for the notices
+    /// that are not a command's answer. A non-zero code is printed so a JSON
+    /// consumer can branch on it without waiting for the process to end.
+    pub fn refusal_with_code(&mut self, exit_code: i32, message: &str) -> std::io::Result<()> {
+        if self.json {
+            let document = serde_json::json!({
+                "status": "refused",
+                "exit_code": exit_code,
+                "reason": message,
+            });
+            // A document that will not serialize is a defect in this tool, and a
+            // substitute string would be the prose this branch exists to remove.
+            let rendered = serde_json::to_string(&document)
+                .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
+            writeln!(self.sink, "{rendered}")
+        } else {
+            writeln!(self.sink, "ksp: {message}")
+        }
     }
 
     /// Print the outcome of the capability probe.
@@ -1302,6 +1371,27 @@ fn render(report: &Report) -> String {
                         agent.display_name.as_deref().unwrap_or("-"),
                         agent.signing_key_id,
                         agent.recipient_key_id
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        }
+        Report::Principals { principals } => {
+            // The identity leads each row, because it is the value a caller passes
+            // to `--user`; the account trails it, because an operator checks who
+            // owns the home rather than acting on it. `-` for an absent account is
+            // the same convention the agent listing uses: a blank reads as a field
+            // that failed to render.
+            principals
+                .iter()
+                .map(|principal| {
+                    format!(
+                        "{}  role={}  name={}  account={}  signing={}",
+                        principal.identity,
+                        principal.role,
+                        principal.name.as_deref().unwrap_or("-"),
+                        principal.account.as_deref().unwrap_or("-"),
+                        principal.signing_key_id
                     )
                 })
                 .collect::<Vec<_>>()
@@ -2330,6 +2420,52 @@ mod tests {
             broken: None,
             absent_reason: Some("no audit log exists here".to_string()),
         }
+    }
+
+    /// A principal row leads with the identifier a caller passes to `--user`.
+    ///
+    /// The identifier is the value an operator needs, so it comes first on the
+    /// line and the account it belongs to trails it. An unbound principal prints
+    /// `account=-` rather than a blank, because a blank reads as a field that
+    /// failed to render — and the administrator is unbound on purpose, so this is
+    /// the normal case rather than an error.
+    #[test]
+    fn a_principal_row_leads_with_the_identifier() {
+        let rendered = render(&Report::Principals {
+            principals: vec![
+                PrincipalListing {
+                    identity: "11111111-1111-4111-8111-111111111111".to_string(),
+                    role: "admin".to_string(),
+                    name: None,
+                    account: None,
+                    signing_key_id: "keyspout".to_string(),
+                    recipient_key_id: None,
+                },
+                PrincipalListing {
+                    identity: "22222222-2222-4222-8222-222222222222".to_string(),
+                    role: "user".to_string(),
+                    name: Some("bruj0".to_string()),
+                    account: Some("bruj0".to_string()),
+                    signing_key_id: "bruj0-ed25519-1".to_string(),
+                    recipient_key_id: Some("bruj0-x25519-1".to_string()),
+                },
+            ],
+        });
+
+        let first = rendered.lines().next().expect("the report has one row");
+        assert!(
+            first.starts_with("11111111-1111-4111-8111-111111111111"),
+            "the identifier must lead the row, because it is the value a caller \
+             passes to `--user`; got: {first}"
+        );
+        assert!(
+            first.contains("account=-"),
+            "an unbound principal prints `-`, not a blank; got: {first}"
+        );
+        assert!(
+            rendered.contains("account=bruj0"),
+            "a bound principal names its account; got: {rendered}"
+        );
     }
 
     /// FR-023: three states, and "I could not check" is never printed as "fine".

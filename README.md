@@ -533,17 +533,24 @@ time.
 
 ### Deployment
 
-- `ksp-op setup` — the whole two-account deployment in one command: create the
+- `ksp-op setup` — the whole two-account deployment, as a plan first: `setup plan`
+  (the default) observes the host and shows the delta, `setup apply` performs it
+  and writes a numbered result file. Both are idempotent. Creating the
   administrator, provision the layout, initialise the deployment, seal the admin
   vault and enrol the agent. **Idempotent** — a second run reports
   `skipped (already done)` for every step that already ran, so it is safe to
   re-run after a failure.
 - `ksp-op status` — what is deployed, as the administrator.
-- `ksp-op home` — the resolved home and store root, in `KEY=value` form, so a
-  script can read the deployment path without parsing prose.
-- `ksp-op asadmin …` / `ksp-op ksp …` — run `ksp` as the administrator or as
-  yourself, with every argument passed through unchanged.
+- `ksp-op home` — the resolved home and store root, in `KEY=value` form, plus the
+  two identifiers a grant needs (`USER_ID` and `AGENT`) and the newest grant's
+  `POLICY_ID`, so a script reads them without parsing prose or JSON.
+- `ksp-op asadmin …` — run `ksp` as the administrator account, with every argument
+  passed through unchanged. For the commands that need the admin's keys.
 - `ksp-op reset --yes` — remove a deployment. It refuses without `--yes`.
+
+A command you run as yourself is `ksp` — `ksp secret share`, `ksp run`,
+`ksp principal list` — not a wrapper around it. The administrator is a different
+UNIX account, so the commands that need its keys go through `ksp-op asadmin`.
 
 `ksp-op` sets `KSP_HOME` from the deployment it resolved, so `setup`,
 `status` and `reset` all agree about where the deployment lives. A legacy

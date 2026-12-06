@@ -386,3 +386,117 @@ fn set_password_file(root: &tempfile::TempDir) -> String {
         .expect("the password file is readable");
     path.to_str().expect("a UTF-8 path").to_string()
 }
+
+/// A principal root that cannot be enumerated is the designed shape, not a
+/// partial listing.
+///
+/// This is D21. `LEVEL_PARENT_MODE` fixes the parent of a principal's level
+/// directories at `0711` on purpose: a principal that can *name* a level
+/// traverses into it, and a principal that cannot name one cannot enumerate the
+/// siblings it might guess. An account that is not that principal therefore
+/// cannot list it, which is correct.
+///
+/// Measured 2026-12-07: `ksp-op status` printed
+///
+/// ```text
+/// 1 directory/directories could not be read; a listing that omits them is partial:
+///   p/vault-1/<uuid> (mode 0711, owner uid 501): Permission denied (os error 13)
+/// ```
+///
+/// on a host `ksp-op setup` had just provisioned, as the first command a new
+/// operator runs. Nothing was wrong, so nothing should have been reported.
+///
+/// # Why `0000` and not a real foreign owner
+///
+/// A fixture cannot easily own a directory as another account, but the question
+/// is the same one: a directory the caller may not enumerate. `0000` on the
+/// principal root denies it to every account, which is the strongest form of the
+/// state the design produces. The test is that the *root* is not reported while a
+/// level inside it still is — so the exemption cannot swallow real findings.
+#[test]
+fn a_principal_root_that_cannot_be_enumerated_is_not_reported_as_partial() {
+    let fixture = Fixture::new();
+    let alice_home = fixture.enrol("alice");
+
+    let (code, output) = fixture.run(
+        &alice_home,
+        &[
+            "secret",
+            "set",
+            "s1",
+            "--name",
+            "db_password",
+            "--passphrase-file",
+            &set_password_file(&fixture.root),
+        ],
+        Some("correct-horse"),
+    );
+    assert_eq!(code, 0, "secret set as alice failed: {output}");
+
+    let principal_root = user_principal_root(&fixture.store);
+    assert!(
+        !principal_root.as_os_str().is_empty(),
+        "the fixture has a user principal root: {}",
+        fixture.store.display()
+    );
+    let before = std::fs::metadata(&principal_root)
+        .expect("the principal root exists")
+        .permissions()
+        .mode()
+        & 0o7777;
+
+    std::fs::set_permissions(&principal_root, std::fs::Permissions::from_mode(0o000))
+        .expect("the principal root is closed");
+
+    let (code, raw, json) = fixture.list();
+    // Restore before asserting, so a failure does not leave a directory the
+    // TempDir cannot descend into and clean.
+    std::fs::set_permissions(&principal_root, std::fs::Permissions::from_mode(before))
+        .expect("the principal root is restored");
+
+    assert_eq!(
+        code, 0,
+        "a root the design makes unenumerable must not fail the listing: {raw}"
+    );
+    let json = json.unwrap_or_else(|| panic!("admin list --json is one object: {raw}"));
+    let relative = principal_root
+        .strip_prefix(&fixture.store)
+        .expect("the root is under the store")
+        .to_string_lossy()
+        .to_string();
+    let unreadable = json["unreadable"].as_array().cloned().unwrap_or_default();
+    assert!(
+        !unreadable
+            .iter()
+            .filter_map(|entry| entry.as_str())
+            .any(|text| text.starts_with(&relative)),
+        "the principal root is `0711` by design and is not a partial listing: {json}"
+    );
+}
+
+/// A **user** principal's root: `p/<vault>/<principal>`, the parent of its levels.
+///
+/// The admin's root is deliberately skipped. The layout gate finds the registry
+/// by scanning under the admin's root (`layout::registry_present`), so closing
+/// the admin's root fails the gate before any listing runs — which would test
+/// the gate rather than this exemption. The user's root is also the realistic
+/// case: after a handover it belongs to `admin` and the other account cannot
+/// enumerate it, which is what `ksp-op status` reported as D21.
+fn user_principal_root(store: &Path) -> PathBuf {
+    let mut roots: Vec<PathBuf> = Vec::new();
+    let Ok(vaults) = std::fs::read_dir(store.join("p")) else {
+        return PathBuf::new();
+    };
+    for vault in vaults.flatten() {
+        let Ok(users) = std::fs::read_dir(vault.path()) else {
+            continue;
+        };
+        for user in users.flatten() {
+            if user.path().is_dir() && !user.path().join("principals.cbor").is_file() {
+                roots.push(user.path());
+            }
+        }
+    }
+    roots.sort();
+    roots.into_iter().next().unwrap_or_default()
+}

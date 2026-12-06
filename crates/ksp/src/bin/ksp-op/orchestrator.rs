@@ -45,6 +45,20 @@ pub trait Orchestrator {
     /// plan created. The value already lives in `Env`, so it is passed down.
     fn run_as_admin(&self, admin: &str, home: &Path, argv: &[String]) -> Result<(), String>;
 
+    /// Run a **read-only** command as the administrator and return what it printed.
+    ///
+    /// Every other variant discards the child's stdout, which is right for a step
+    /// whose only question is whether it succeeded. It is wrong for `status`: the
+    /// report *is* the output, so a step that ran it as `run_as_admin` printed
+    /// `ok` and dropped the answer. Measured: `ksp-op status` on a healthy
+    /// deployment showed three `ok` lines and no binding, permissions, grants or
+    /// records, while the legacy `scripts/ksp-op.sh` printed all four.
+    ///
+    /// # Errors
+    ///
+    /// The refusal text, which names the command and the account.
+    fn read_as_admin(&self, admin: &str, home: &Path, argv: &[String]) -> Result<String, String>;
+
     /// Run a command as the invoking user.
     ///
     /// No `sudo`: the point of this variant is that the step belongs to the
@@ -111,11 +125,32 @@ pub trait Orchestrator {
     /// error: `reset` runs on a host that never armed one.
     fn bootout_jobs(&self, invoke_as: &str) -> Result<(), String>;
 
-    /// Give a directory tree to the administrator account, recursively.
+    /// Give the tree's **directories** to the administrator account.
     ///
     /// Run as root, because only root may change an owner. The mode is not
     /// touched: `chown` changes the owner and those are the permissions the layout
     /// set.
+    ///
+    /// # Why this is not `chown -R`
+    ///
+    /// It was, and it is wrong on a second run. The tree holds files whose owner
+    /// is *another principal by design* — `vault.cbor` belongs to the user, and
+    /// `bind_vault` records that ownership as the thing the audit expects. A
+    /// recursive `chown` silently takes them back, so the deployment reports one
+    /// drifted root and every administrative write refuses with
+    ///
+    ///   no administrative write will touch a drifted layout: … vault.cbor is mode
+    ///   0600 owned by uid 502; expected file mode 0600 owned by uid 501
+    ///
+    /// A first run hides it, because step 8 hands the vault back afterwards. A
+    /// re-run skips step 8 (the vault exists) and leaves the theft in place.
+    /// Measured on a macOS 27 guest with the released 1.3.0 binaries: the repair
+    /// run left exactly one drifted root, and it was `vault.cbor`.
+    ///
+    /// Directories are what the provisioning needs, and they are owned by the
+    /// provisioning process until this call. Files get their owner from the step
+    /// that writes them, which is the step that knows which principal they belong
+    /// to.
     ///
     /// # Errors
     ///
@@ -124,12 +159,41 @@ pub trait Orchestrator {
     /// rather than warns.
     fn chown_tree(&self, owner: &str, path: &Path, owner_spec: &str) -> Result<(), String>;
 
+    /// Reconcile the record with the tree after the handover.
+    ///
+    /// Two jobs on one pass: directories take the owner the handover gave them, and
+    /// files are moved back to the owner the record already claims. The second half
+    /// is what keeps `vault.cbor` the user's, because the recursive handover takes
+    /// it and a second run has no step that hands it back. See
+    /// [`ksp::layout::reconcile_layout_owners`].
+    ///
+    /// Idempotent, so it runs after every handover rather than only on a re-run.
+    ///
+    /// # Errors
+    ///
+    /// The refusal text, when a file could not be moved or the record could not be
+    /// written.
+    fn record_layout_owners(&self, home: &Path) -> Result<(), String>;
+
     /// Remove a directory tree, as root.
     ///
     /// # Errors
     ///
     /// The refusal text naming the path that remains.
     fn remove_tree(&self, path: &Path) -> Result<(), String>;
+
+    /// Re-record the layout's directory roots against the owner they have now.
+    ///
+    /// Runs immediately after the tree is given to the administrator. The layout
+    /// record stores the owner each root had **when it was created**, which is root
+    /// when the provisioning ran under `sudo`; without this the audit reports eight
+    /// drifted roots and `layout::refusal` stops the first delivery. Measured on a
+    /// live deployment, after a clean `ksp-op setup`.
+    ///
+    /// # Errors
+    ///
+    /// The refusal text, when the record could not be written.
+    fn record_tree_owner(&self, home: &Path) -> Result<(), String>;
 }
 
 /// The real host.
@@ -155,17 +219,24 @@ impl Real {
         command
     }
 
-    /// Run `argv` as this account, with `KSP_HOME` set explicitly.
+    /// The command that runs a step as the **user** account.
     ///
-    /// The environment is set rather than inherited for the same reason as the
-    /// admin case: a shell with a stale `KSP_STORE` or no `KSP_HOME` would send
-    /// the step somewhere the plan did not name.
-    fn as_user(home: &Path, argv: &[String]) -> Command {
-        let mut command = Command::new(&argv[0]);
+    /// `sudo -u <user>` rather than the current process, because `setup` runs
+    /// under `sudo` and the current process is root. A step run in-process ran as
+    /// root, which wrote the agent's private key bundle root-owned inside a
+    /// directory the user owns, and the delivery then refused with "key material
+    /// is missing or unreadable".
+    ///
+    /// `KSP_STORE` is removed rather than inherited: a store the operator
+    /// configured splits the deployment, and this is the one place that can take
+    /// it out for the child.
+    fn as_user_account(user: &str, home: &Path, argv: &[String]) -> Command {
+        let mut command = Command::new("sudo");
+        command.args(["-n", "-u", user, "-H", "env"]);
+        command.arg(format!("KSP_HOME={}", home.display()));
+        command.arg("LC_ALL=C");
+        command.arg(&argv[0]);
         command.args(&argv[1..]);
-        command.env("KSP_HOME", home);
-        // A stray `KSP_STORE` in the operator's shell splits the deployment, and
-        // this is the one place that can remove it for the child.
         command.env_remove("KSP_STORE");
         command
     }
@@ -188,6 +259,36 @@ fn failure(output: &std::process::Output, argv: &[String], account: &str) -> Str
     format!("`{}` failed as {account}: {message}", argv.join(" "))
 }
 
+/// The privileged command that gives a tree to the administrator.
+///
+/// Recursive on purpose: `layout.cbor` is a **file** the administrator rewrites on
+/// every later command (each recorded root is a write), so a directories-only form
+/// leaves it root-owned and `admin init` fails with "the layout record could not be
+/// written". Measured: that is exactly what the first version of this fix did.
+///
+/// Recursion is also why the tree needs reconciling afterwards. It takes the files
+/// that belong to another principal — `vault.cbor` is the user's by design — and on
+/// a second run step 8 is skipped, so nothing hands it back:
+///
+/// ```text
+/// no administrative write will touch a drifted layout: … vault.cbor is mode 0600
+/// owned by uid 502; expected file mode 0600 owned by uid 501
+/// ```
+///
+/// Measured on a macOS 27 guest with the released 1.3.0 binaries. The repair is
+/// [`ksp::layout::reconcile_layout_owners`], which runs after this: directories keep
+/// the owner they have now, and files keep the owner the record already claims.
+///
+/// Pure, so a test can assert it is recursive and names the owner.
+pub(crate) fn handover_argv(path: &Path, owner_spec: &str) -> Vec<String> {
+    vec![
+        "chown".to_string(),
+        "-R".to_string(),
+        owner_spec.to_string(),
+        path.display().to_string(),
+    ]
+}
+
 impl Orchestrator for Real {
     fn run_as_admin(&self, admin: &str, home: &Path, argv: &[String]) -> Result<(), String> {
         if argv.is_empty() {
@@ -202,11 +303,48 @@ impl Orchestrator for Real {
         Err(failure(&output, argv, admin))
     }
 
+    fn read_as_admin(&self, admin: &str, home: &Path, argv: &[String]) -> Result<String, String> {
+        if argv.is_empty() {
+            return Err("an empty command was scheduled, which is a bug".to_string());
+        }
+        let output = Self::sudo_as(admin, home, argv)
+            .output()
+            .map_err(|e| format!("could not run `sudo -n -u {admin}`: {e}"))?;
+        if !output.status.success() {
+            return Err(failure(&output, argv, admin));
+        }
+        // A report that is empty is a report the caller cannot distinguish from a
+        // step that printed nothing. That is the caller's question, not this one's,
+        // so the text is returned as it arrived.
+        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    }
+
+    /// Run a command as the **user** account.
+    ///
+    /// # Why this uses `sudo -u` and not the current process
+    ///
+    /// `setup` runs under `sudo`, so the current process is **root**. Running the
+    /// step in-process therefore ran it as root, and the step that enrols the agent
+    /// wrote the agent's private key bundle **owned by root**, inside a directory
+    /// the handover had given to the user. The user could not then read the key
+    /// her own agent was sealed to, and the delivery step failed with
+    ///
+    ///   ksp: refused (exit 6: key material is missing or unreadable)
+    ///
+    /// with nothing in the message naming an ownership problem. Measured in a macOS
+    /// guest: `ls -ln` on the key bundle showed `0 0`, and one `chown -R` to the
+    /// user made the delivery work.
+    ///
+    /// # Why `-H` and the explicit home
+    ///
+    /// `-H` keeps the environment this function builds rather than the
+    /// administrator's, and `KSP_HOME` names the deployment. A step that ran
+    /// against the administrator's own home would read a different deployment.
     fn run_as_user(&self, user: &str, home: &Path, argv: &[String]) -> Result<(), String> {
         if argv.is_empty() {
             return Err("an empty command was scheduled, which is a bug".to_string());
         }
-        let output = Self::as_user(home, argv)
+        let output = Self::as_user_account(user, home, argv)
             .output()
             .map_err(|e| format!("could not run `{}`: {e}", argv[0]))?;
         if output.status.success() {
@@ -445,12 +583,7 @@ impl Orchestrator for Real {
     }
 
     fn chown_tree(&self, owner: &str, path: &Path, owner_spec: &str) -> Result<(), String> {
-        let argv = vec![
-            "chown".to_string(),
-            "-R".to_string(),
-            owner_spec.to_string(),
-            path.display().to_string(),
-        ];
+        let argv = handover_argv(path, owner_spec);
         self.run_privileged(&argv)?;
         // `chown` succeeding is not proof the tree belongs to the account — a
         // directory inside a mount, or one already owned by someone else with a
@@ -468,7 +601,7 @@ impl Orchestrator for Real {
             use std::os::unix::fs::MetadataExt as _;
             if meta.uid() != expected {
                 return Err(format!(
-                    "{} is still owned by uid {} after `chown -R {owner_spec}`, not by \
+                    "{} is still owned by uid {} after the handover, not by \
                      {owner} (uid {expected}): the next step cannot write into it",
                     path.display(),
                     meta.uid()
@@ -476,6 +609,20 @@ impl Orchestrator for Real {
             }
         }
         Ok(())
+    }
+
+    fn record_layout_owners(&self, home: &Path) -> Result<(), String> {
+        // The reconciliation, not the one-directional re-record: a recursive
+        // handover takes `vault.cbor` from the user, and only moving the file back
+        // keeps the audit honest. Idempotent, so a healthy tree is untouched.
+        ksp::layout::reconcile_layout_owners(home).map_err(|error| {
+            format!(
+                "the layout record at {} could not be brought into agreement with the \
+                 tree: {error:?}. Until it is, the audit reports drifted roots and the \
+                 first delivery refuses",
+                home.display()
+            )
+        })
     }
 
     fn remove_tree(&self, path: &Path) -> Result<(), String> {
@@ -495,6 +642,17 @@ impl Orchestrator for Real {
             ));
         }
         Ok(())
+    }
+
+    fn record_tree_owner(&self, home: &Path) -> Result<(), String> {
+        ksp::layout::record_handover_owner(home).map_err(|error| {
+            format!(
+                "the layout record at {} still names the owner each root had before \
+                 the handover, so the audit will report them as drifted and the first \
+                 delivery will refuse: {error:?}",
+                home.display()
+            )
+        })
     }
 }
 
@@ -584,6 +742,10 @@ pub struct Fake {
     pub root_calls: std::cell::RefCell<Vec<Vec<String>>>,
     /// Every tree removal, in order.
     pub removed: std::cell::RefCell<Vec<std::path::PathBuf>>,
+    /// Every call that re-recorded the tree's owners, with the home it used.
+    pub tree_owner_recordings: std::cell::RefCell<Vec<std::path::PathBuf>>,
+    /// Every repair of an existing deployment's layout record.
+    pub layout_repairs: std::cell::RefCell<Vec<std::path::PathBuf>>,
     /// Every sealed root call: its argv and the passphrase length.
     pub root_sealed_calls: std::cell::RefCell<Vec<(Vec<String>, usize)>>,
     /// The home passed with each admin call, in order.
@@ -615,6 +777,14 @@ impl Orchestrator for Fake {
         self.user_homes.borrow_mut().push(home.to_path_buf());
         self.user_calls.borrow_mut().push(argv.to_vec());
         Ok(())
+    }
+
+    fn read_as_admin(&self, _admin: &str, home: &Path, argv: &[String]) -> Result<String, String> {
+        self.admin_homes.borrow_mut().push(home.to_path_buf());
+        self.admin_calls.borrow_mut().push(argv.to_vec());
+        // A non-empty report, because the executor's job is to print what it gets:
+        // an empty fixture would let a swallowed report look like a passing step.
+        Ok(format!("fixture report for `{}`", argv.join(" ")))
     }
 
     fn run_as_admin_sealed(
@@ -673,6 +843,24 @@ impl Orchestrator for Fake {
 
     fn remove_tree(&self, path: &Path) -> Result<(), String> {
         self.removed.borrow_mut().push(path.to_path_buf());
+        Ok(())
+    }
+
+    fn record_tree_owner(&self, home: &Path) -> Result<(), String> {
+        // Recorded, not performed: a fake that wrote a layout record would be
+        // testing the library through a double. The test asserts the step ran with
+        // the right home.
+        self.tree_owner_recordings
+            .borrow_mut()
+            .push(home.to_path_buf());
+        Ok(())
+    }
+
+    fn record_layout_owners(&self, home: &Path) -> Result<(), String> {
+        // A separate vector, so a test can tell the handover's recording from the
+        // repair. Collapsing the two would make "the repair ran" pass on a run
+        // where only the handover did.
+        self.layout_repairs.borrow_mut().push(home.to_path_buf());
         Ok(())
     }
 }

@@ -163,17 +163,20 @@ const STDIN_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
 /// pipe is not a terminal either and must not be waited on. The distinguishing
 /// signal is whether the read returns, which is what the timeout measures.
 ///
-/// This binary does **not** disable echo. Prompting goes through
-/// `crate::admin::read_password_from_terminal`, which is the one implementation
-/// on this host that turns echo off and restores it; a second one would be a
-/// second chance to leave a terminal in a broken state.
+/// This binary does **not** handle the terminal itself. Prompting goes through
+/// `crate::admin::read_password_from_terminal`, which delegates to
+/// `ksp::terminal`, the one implementation that masks input and restores the
+/// mode on every exit path it controls. A second implementation here would be a
+/// second chance to leave a terminal in a broken state. This comment used to
+/// claim that function already turned echo off; it did not until this work
+/// package made it true.
 pub fn from_stdin() -> Result<Secret, Refusal> {
     use std::io::IsTerminal as _;
 
     if std::io::stdin().is_terminal() {
-        // Reused from the library rather than reimplemented: it is the one
-        // implementation on this host that turns echo off and restores it, and a
-        // second copy is a second chance to leave a terminal broken.
+        // Reused from the library rather than reimplemented: it masks input and
+        // restores the mode on every exit path it controls, and a second copy is
+        // a second chance to leave a terminal broken.
         let bytes = ksp::admin::read_password_from_terminal().map_err(|_| Refusal::Empty)?;
         return validate(bytes);
     }

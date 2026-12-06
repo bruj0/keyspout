@@ -43,6 +43,7 @@ pub mod run_gate;
 pub mod secret;
 pub mod storegroup;
 pub mod sweep;
+pub mod terminal;
 pub mod token;
 pub mod vault;
 

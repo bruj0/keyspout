@@ -16,9 +16,12 @@
 #   ksp-op.sh setup [--vault NAME] [--admin-account NAME] [--dry-run]
 #   ksp-op.sh status
 #   ksp-op.sh reset [--yes] [--purge-account]
-#   ksp-op.sh ksp <args…>          # run ksp as you
 #   ksp-op.sh asadmin <args…>      # run ksp as the admin account
-#   ksp-op.sh home                 # print the two paths a caller needs
+#   ksp-op.sh home                  # print the paths and identifiers a caller needs
+#
+# A command you run as yourself is `ksp`, not this script: `ksp secret share`,
+# `ksp run`, `ksp principal list`. The administrator is a different UNIX account,
+# so the commands that need its keys go through `asadmin`.
 #
 # Environment:
 #   KSP           the binary to use (default: `command -v ksp`)
@@ -348,9 +351,39 @@ case "$verb" in
     # keep --dry-run out of the reset parser's way
     args=(); for a in "$@"; do [ "$a" = "--dry-run" ] || args+=("$a"); done
     cmd_reset "${args[@]+"${args[@]}"}" ;;
-  ksp)      exec "$KSP" "$@" ;;
   asadmin)  exec sudo -n -u "$ADMIN_ACCOUNT" -H env KSP_HOME="$KSP_HOME" LC_ALL=C "$KSP" "$@" ;;
-  home)     printf 'KSP_HOME=%s\nKSP=%s\nKSP_ADMIN_HOME=%s\n' "$KSP_HOME" "$KSP" "$KSP_ADMIN_HOME" ;;
+  # The same block the binary prints, so one parser reads either front end. The
+  # two identifiers are the user principal's UUID and the first enrolled agent:
+  # every grant names both, and extracting them used to be the operator's job —
+  # a `python3 -c` over `status --json` and a `find | sed` over the store.
+  #
+  # A deployment that cannot answer one prints no line for it. `USER_ID=` would
+  # export an empty variable, and the grant that used it would refuse with a
+  # sentence about a UUID rather than about the deployment.
+  #
+  # The JSON is one line, so it is cut per record rather than per line: `tr` breaks
+  # it at the separators and each record's `"identity"` sits beside its `"role"`.
+  # The role is matched first and the identity taken from the same record, because
+  # the admin row is the first record and taking `head -1` would name the account
+  # that signs the grants.
+  home)
+            printf 'KSP_HOME=%s\nKSP=%s\nKSP_ADMIN_HOME=%s\n' "$KSP_HOME" "$KSP" "$KSP_ADMIN_HOME"
+            # `principal list` needs no elevated account, but it is run as the admin
+            # because that is the account whose home this deployment lives in: a
+            # caller reading `home` may be a user whose default home is a different
+            # one.
+            user_id=$(sudo -n -u "$ADMIN_ACCOUNT" -H env KSP_HOME="$KSP_HOME" LC_ALL=C \
+              "$KSP" --json principal list 2>/dev/null \
+              | tr '{}' '\n\n' | grep '"role":"user"' | head -1 \
+              | sed -n 's/.*"identity":"\([^"]*\)".*/\1/p')
+            agent=$(sudo -n -u "$ADMIN_ACCOUNT" -H env KSP_HOME="$KSP_HOME" LC_ALL=C \
+              "$KSP" --json agent list 2>/dev/null \
+              | tr '{}' '\n\n' | grep '"identity"' | head -1 \
+              | sed -n 's/.*"identity":"\([^"]*\)".*/\1/p')
+            if [ -n "$user_id" ] && [ -n "$agent" ]; then
+                printf 'USER_ID=%s\nAGENT=%s\n' "$user_id" "$agent"
+            fi
+            ;;
   help|-h|--help) usage ;;
   *) die "unknown verb: $verb (try: help)" 2 ;;
 esac

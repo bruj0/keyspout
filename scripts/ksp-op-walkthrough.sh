@@ -229,9 +229,14 @@ read_only_half() {
 
     # 5. `home` resolves. It is the one subcommand that reads `KSP_HOME` itself,
     #    and it is what an operator uses to find where a deployment went.
+    #    Exit 0 on a host where the account exists, exit 1 on a guest where it
+    #    does not — read-only, it never creates anything, and "this account is
+    #    not here yet" is an answer, not a fault. Measured 2026-12-04 on a guest
+    #    whose `keyspout` account had been deleted for a fresh run: the refusal
+    #    names the account and the fix, which is the honest exit.
     out="$("$KSP_OP" home 2>&1 < /dev/null)"
     rc=$?
-    step "home resolves and exits 0" expect_status 0 "$rc"
+    step "home resolves or names the missing account" expect_status_in "$rc" 0 1
 
     # 6. `reset` refuses without `--yes`, and the refusal names the vault it
     #    would have deleted. A flag that can be passed by accident is not a
@@ -355,9 +360,81 @@ privileged_half() {
     fi
 
     # 3. `status` reports the deployment it just made.
+    #
+    # # The exit code is not the whole assertion
+    #
+    # Two defects shipped behind a passing exit code, and both were found by
+    # reading the output rather than the status:
+    #
+    # - D12: the policy step ran the caller-scoped `ksp policy list` as the
+    #   administrator, whose registry entry carries `account: None` on purpose.
+    #   It refused with "no principal in this deployment is bound to the account
+    #   with uid …" on every correct two-account host, and `sudo` did not help.
+    # - D13: every status step used the plain admin path, which discards the
+    #   child's stdout. The command printed three `ok` lines and dropped the
+    #   binding, permissions, grants and records — so a healthy deployment and an
+    #   empty one looked identical.
+    #
+    # The phrases below are the literal sentences a real run printed, not
+    # composed from memory: `binding:` is the line that proves the two-account
+    # handover worked, and the refusal is the sentence D12 produced.
     out="$("$KSP_OP" status --admin-account "$account" 2>&1 < /dev/null)"
     rc=$?
     step "status after setup exits 0" expect_status 0 "$rc"
+
+    step "status printed the deployment report" \
+        expect_contains "$out" "binding:"
+
+    if printf '%s' "$out" | grep -q 'no principal in this deployment is bound'; then
+        step "status did not hit the caller-scoped policy verb" \
+            bad "step 2 refused: the policy read is bound to the caller, and the administrator is not"
+    else
+        step "status did not hit the caller-scoped policy verb" true
+    fi
+
+    # The agent's private key must belong to the user, not to root.
+    #
+    # `setup` runs under `sudo`, so a step marked `[user]` that runs its child
+    # in-process runs it as **root**, and the key bundle lands `0600 root root`
+    # inside a directory the handover gave to the user. The delivery then refuses
+    # with "key material is missing or unreadable", which names no ownership
+    # problem at all. D16.
+    #
+    # The deployment home comes from `ksp-op home`, because this half deliberately
+    # unsets `KSP_HOME` — inheriting it would point `setup` at the read-only
+    # half's scratch path (D8).
+    deploy_home="$("$KSP_OP" home --admin-account "$account" 2>/dev/null | sed -n 's/^KSP_HOME=//p')"
+    key_owner=""
+    if [ -n "$deploy_home" ] && [ -d "$deploy_home/agent" ]; then
+        # The shell glob, not `find`: the defect makes the agent's own directory
+        # root-owned and `0700`, and `find` cannot descend into it even under
+        # `sudo` — it reported nothing, so the check passed for the wrong reason.
+        # That is how the first version of this assertion survived the mutation
+        # it was written for. `ls` through a glob reads the directory the user
+        # can name and needs no traversal.
+        #
+        # `sudo -n sh -c` because the glob is expanded by the shell that runs it,
+        # and that shell must be the privileged one to see inside a `0700`
+        # directory owned by another account.
+        key_file="$(sudo -n sh -c "ls -1 $deploy_home/agent/*/*.key 2>/dev/null | head -1")"
+        if [ -n "$key_file" ]; then
+            key_owner="$(sudo -n /usr/bin/stat -f '%u' "$key_file" 2>/dev/null)"
+        fi
+    fi
+    # The user is the account the walkthrough enrolled as, which is the guest's
+    # own `admin` — not the `keyspout` administrator the deployment is owned by.
+    user_uid="$(id -u "$account")"
+    if [ -n "$key_owner" ]; then
+        if [ "$key_owner" = "$user_uid" ]; then
+            step "the agent's private key belongs to the user" true
+        else
+            step "the agent's private key belongs to the user" \
+                bad "the key bundle is owned by uid $key_owner, not by uid $user_uid: the user cannot read her own agent's key"
+        fi
+    else
+        step "the agent's private key belongs to the user" \
+            bad "no key bundle was found under ${deploy_home:-<no home>}/agent"
+    fi
 
     # 4. `reset --yes` removes it.
     out="$("$KSP_OP" reset --yes --dry-run --admin-account "$account" 2>&1 < /dev/null)"

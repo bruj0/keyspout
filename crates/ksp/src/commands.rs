@@ -54,6 +54,22 @@ pub enum Command {
         #[command(subcommand)]
         command: AgentCommand,
     },
+    /// Read this deployment's principals.
+    ///
+    /// A **read** surface beside `agent list`, and it exists for one reason: the
+    /// principal UUID is what every record path, every grant's `--user` and every
+    /// report names, and no command printed it. An operator granting a secret had
+    /// to find `/store/p/<vault>` and read a directory name to learn the identifier
+    /// their own commands require.
+    ///
+    /// Deliberately not an `admin` verb. It needs no admin key — the registry is
+    /// public material every principal can read — and putting it under `admin`
+    /// would mean a user could not read the identifier of her own principal.
+    Principal {
+        /// The principal subcommand.
+        #[command(subcommand)]
+        command: PrincipalCommand,
+    },
     /// Manage tokens.
     Token {
         /// The token subcommand.
@@ -529,6 +545,23 @@ pub enum VaultCommand {
         #[arg(long, default_value_t = 3)]
         shares: u8,
     },
+}
+
+/// `ksp principal`.
+///
+/// The read surface for identities. One verb today: an operator asking "which
+/// identifier do I grant to" needs the UUID, and it is the one fact the deployment
+/// never printed.
+#[derive(Debug, Subcommand)]
+pub enum PrincipalCommand {
+    /// List every principal: the UUID, the role, the bound account and the key IDs.
+    ///
+    /// The admin comes first, then each user, so a reader sees the account that
+    /// signs before the accounts it grants to. A deployment with no registry lists
+    /// nothing and exits `0`; a registry that cannot be read is refused with the
+    /// path rather than printed as an empty list, because an omitted row reads as
+    /// "this principal does not exist".
+    List,
 }
 
 /// `ksp agent`, without the Phase 4 session subcommands.
@@ -1008,6 +1041,13 @@ mod tests {
                 // verbs: a report joins a policy's agent UUIDs to display names
                 // through it.
                 "agent list",
+                // The identity read surface. Every record path and every grant's
+                // `--user` names a principal UUID, and no verb printed it, so an
+                // operator granting a secret read a directory name under
+                // `/store/p/<vault>` to learn the identifier their own commands
+                // require. Public material and no admin key, which is why it is
+                // not an `admin` verb.
+                "principal list",
                 "agent pubkey",
                 "agent rotate",
                 "token inspect",
