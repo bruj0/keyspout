@@ -43,13 +43,14 @@
 <small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small>
 <h1>Install with Homebrew</h1>
 <p class="lead">Install the same <code>ksp</code> command on Apple Silicon and Intel Macs. Homebrew selects the archive for your Mac.</p>
-<blockquote>The v2 formula is under review. Wait for the first stable v2 release before you run this command. Keep any v1 vault separate. Check the <a href="https://github.com/bruj0/keyspout/releases">release page</a> for availability.</blockquote>
+<blockquote>The tap installs <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1">2.0.0-beta.1</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
 <h2>Install once per Mac</h2>
 <p>Use a fresh Mac for your first test. For Protected mode, run Homebrew from a separate administrator account. Both the Operator and the vault owner need to run the same copy of <code>ksp</code>. Neither account should be able to replace it.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>brew install bruj0/tap/ksp
 command -v ksp
 ksp --version</pre></div>
-<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. If the version still starts with 1, stop before setup.</p>
+<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. Expect <code>ksp 2.0.0-beta.1</code>. If you see v1, stop before setup.</p>
+<p>On a fresh Apple Silicon Mac, we installed the beta from the public tap and checked the installed binary against the signed archive. The macOS binaries lack Apple Developer ID signing and notarization. See the <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">verification instructions</a> before you install.</p>
 <h2>Configure your account</h2><p>Sign in as the vault owner. Run <code>ksp install</code> in the guide for your mode.</p>
 <div class="choices"><a href="#install">Personal CLI →</a><a href="#protected-cli">Protected CLI →</a><a href="#start">Compare modes →</a></div>
 </section>

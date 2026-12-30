@@ -45,7 +45,7 @@ so neither `keyspout` nor `myuser` can modify it:
 - Homebrew installs it where Homebrew keeps binaries: `/opt/homebrew/bin/ksp`
   on Apple Silicon or `/usr/local/bin/ksp` on Intel.
 
-The v2 formula is under review. Wait for the first stable v2 release before you run this command. Keep any v1 vault separate.
+The tap installs [2.0.0-beta.1](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1). Use a fresh Mac or test account. Keep your v1 vault separate.
 
 ```bash
 brew install bruj0/tap/ksp

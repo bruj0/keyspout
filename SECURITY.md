@@ -12,26 +12,12 @@ Keep secrets, vault files, tokens, local UI links, and recovery keys out of
 reports. Please give the maintainer time to investigate before you share
 details in public.
 
-## Versions under review
+## Beta testing
 
-The maintainer is testing 2.0.0-beta.1 in private. Please report v1 issues
-with the exact v1 version. Use a fresh account for the beta and keep your
-v1 vault separate.
-
-## Check the private beta
-
-Get the review key fingerprint from the maintainer through a separate
-channel. Compare it with the first command's output before you continue.
-
-```sh
-openssl dgst -sha256 review-public.pem
-openssl dgst -sha256 -verify review-public.pem -signature review.sig review.intoto.json
-```
-
-Expect `Verified OK`. Compare the SHA-256 digest of your file with its entry
-in the signed statement. Stop if the file is absent or the digest differs.
-The signature records a local review. GitHub has not attested this beta.
-The macOS binaries lack Developer ID signatures and notarization.
+[2.0.0-beta.1](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1)
+is a public prerelease. Use a fresh macOS account and keep v1 data separate.
+Report the exact version from `ksp --version`. The macOS builds lack Apple
+Developer ID signatures and notarization.
 
 ## Limits of secret sharing
 
@@ -40,17 +26,26 @@ the vault in a second account. A command that receives an approved secret
 can copy it. Revocation cannot erase copies. Rotate any exposed credential
 at its provider.
 
-## Verify a public build
+## Verify 2.0.0-beta.1
 
-Use the GitHub CLI to check each downloaded archive, SBOM, DEB or RPM.
-Replace the example file and reference with the artifact and tag you expect.
-For a rehearsal, use `refs/heads/main` and the full commit from the run.
+The [build workflow](https://github.com/bruj0/keyspout/actions/runs/52749047313)
+produced six native archives, six CycloneDX SBOMs and four Linux packages.
+The workflow signed these files on main before the maintainer tagged the
+exact source commit. GitHub records `refs/heads/main` in the provenance.
+
+With the GitHub CLI installed and authenticated, run this example for
+Apple Silicon. Substitute the corresponding filename for other targets.
+Stop if the signature, workflow identity or source digest fails verification.
 
 ```sh
+file=ksp-aarch64-apple-darwin.tar.xz
+gh release download v2.0.0-beta.1 --repo bruj0/keyspout --pattern "$file"
 gh attestation verify "$file" --repo bruj0/keyspout \
   --signer-workflow bruj0/keyspout/.github/workflows/attest.yml \
-  --source-ref "$ref" --source-digest "$commit" --deny-self-hosted-runners
+  --source-ref refs/heads/main --source-digest 9e7d65df9c56c4764ef1dd5643ca6d11b15790b1 \
+  --deny-self-hosted-runners
 ```
 
-Check the workflow identity and source commit before installation. The public
-workflow signs new builds. The original beta draft keeps its offline signature.
+The [release page](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1)
+includes `SHA256SUMS` for the supplemental files. The formula, installer,
+manifests and source archive have checksums only.

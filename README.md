@@ -20,7 +20,7 @@ A local vault and a command-line tool for macOS.
 
 ## Quick start
 
-> The v2 formula is under review. Wait for the first stable v2 release before you run this command. Keep any v1 vault separate.
+> The tap installs [2.0.0-beta.1](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1). Use a fresh Mac or test account. Keep your v1 vault separate.
 
 Read the [Homebrew guide](https://bruj0.net/keyspout/docs/#binary) first. Use a fresh macOS account for Personal mode.
 
@@ -28,6 +28,11 @@ Read the [Homebrew guide](https://bruj0.net/keyspout/docs/#binary) first. Use a 
 brew install bruj0/tap/ksp
 command -v ksp
 ksp --version
+```
+
+Check for `ksp 2.0.0-beta.1` before setup. If you see v1, stop and check your PATH.
+
+```sh
 ksp install --agent cursor
 ksp status
 ```
