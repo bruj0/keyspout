@@ -8,6 +8,16 @@
 
 A local vault and a command-line tool for macOS.
 
+<p align="center">
+  <a href="https://github.com/bruj0/keyspout/releases"><img src="https://img.shields.io/github/v/release/bruj0/keyspout?include_prereleases&amp;style=for-the-badge&amp;logo=github&amp;label=release&amp;color=adee37" alt="Latest release including prereleases"></a>
+  <a href="https://github.com/bruj0/keyspout/releases"><img src="https://img.shields.io/github/downloads/bruj0/keyspout/total?style=for-the-badge&amp;color=1684ca" alt="Total release downloads"></a>
+  <a href="https://github.com/bruj0/keyspout/actions/workflows/pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/bruj0/keyspout/pages.yml?branch=main&amp;style=for-the-badge&amp;logo=githubactions&amp;logoColor=white&amp;label=website" alt="Website deployment status"></a>
+  <br>
+  <a href="#platforms"><img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-445776?logo=apple" alt="macOS on Apple Silicon and Intel"></a>
+  <a href="https://bruj0.net/keyspout/docs/#binary"><img src="https://img.shields.io/badge/Homebrew-ksp-fbb040?logo=homebrew&amp;logoColor=white" alt="Homebrew formula for ksp"></a>
+  <a href="https://github.com/bruj0/keyspout/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-646d82" alt="MIT license"></a>
+</p>
+
 [Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Releases](https://github.com/bruj0/keyspout/releases)
 
 </div>
