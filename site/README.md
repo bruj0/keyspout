@@ -6,7 +6,7 @@
 
 **Give one agent one secret for one run.**
 
-A local vault and a command-line tool for macOS.
+A local vault for macOS. Share secrets from the command line or use Operator and Vault on one desktop.
 
 <p align="center">
   <a href="https://github.com/bruj0/keyspout/releases"><img src="https://img.shields.io/github/v/release/bruj0/keyspout?include_prereleases&amp;style=for-the-badge&amp;logo=github&amp;label=release&amp;color=adee37" alt="Latest release including prereleases"></a>
@@ -18,19 +18,42 @@ A local vault and a command-line tool for macOS.
   <a href="https://github.com/bruj0/keyspout/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-646d82" alt="MIT license"></a>
 </p>
 
-[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Releases](https://github.com/bruj0/keyspout/releases)
+[Mac apps](docs/index.html#desktop) · [Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Releases](https://github.com/bruj0/keyspout/releases)
 
 </div>
 
-![Protected mode with sample requests in the Keyspout account](requests.png)
+[![Keyspout Operator and Vault on a single Mac desktop](desktop/desktop.png)](docs/index.html#desktop)
+
+## Mac apps
+
+Use both apps from your Operator login. The vault service runs under a separate standard account named `keyspout`. You can authorize a request without switching users.
+
+- [**Keyspout Operator**](docs/index.html#desktop-request) · Enroll an agent, sign a request and run a command with an approved token.
+- [**Keyspout Vault**](docs/index.html#desktop-vault) · Store secrets, compare fingerprints and approve or deny requests.
+
+### Install both apps and the CLI
+
+[Download the universal DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg) · [Setup guide](https://bruj0.net/keyspout/docs/#desktop-setup) · [Verify the build](https://github.com/bruj0/keyspout/blob/main/SECURITY.md)
+
+On macOS 14 or later, open the disk image and run **Keyspout.pkg**. To use the same installer through Homebrew, run:
+
+```sh
+brew install --cask bruj0/tap/keyspout
+```
+
+Finish setup in Terminal. If prompted, approve creation of the standard `keyspout` account. Enter your new vault password twice at the hidden prompts. Open **Keyspout Operator** and **Keyspout Vault** in Applications.
+
+> **Unnotarized beta.** Apple has not notarized this build. Verify the release before installation. Keep your v1 vault separate. Choose the CLI-only formula below if you do not need desktop apps.
 
 ## Contents
 
-[Quick start](#quick-start) · [Platforms](#platforms) · [Integrations](#integrations) · [Why Keyspout](#why-keyspout) · [How it works](#how-it-works) · [CLI reference](#cli-reference) · [Upgrading](#upgrading) · [Development](#development) · [Security](#security) · [License](#license)
+[Mac apps](#mac-apps) · [Quick start](#quick-start) · [Platforms](#platforms) · [Integrations](#integrations) · [Why Keyspout](#why-keyspout) · [How it works](#how-it-works) · [CLI reference](#cli-reference) · [Upgrading](#upgrading) · [Development](#development) · [Security](#security) · [License](#license)
 
 ## Quick start
 
-> The tap installs [2.0.0-beta.1](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1). Use a fresh Mac or test account. Keep your v1 vault separate.
+Already installed the desktop apps? Skip this CLI-only setup and [enroll an agent](https://bruj0.net/keyspout/docs/#desktop-enroll).
+
+> For a CLI-only install, the tap provides [2.0.0-beta.2](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.2). Use a fresh Mac or test account. Keep your v1 vault separate.
 
 Read the [Homebrew guide](https://bruj0.net/keyspout/docs/#binary) first. Use a fresh macOS account for Personal mode.
 
@@ -40,7 +63,7 @@ command -v ksp
 ksp --version
 ```
 
-Check for `ksp 2.0.0-beta.1` before setup. If you see v1, stop and check your PATH.
+Check for `ksp 2.0.0-beta.2` before setup. If you see v1, stop and check your PATH.
 
 ```sh
 ksp install --agent cursor
@@ -63,6 +86,8 @@ ksp run --token ~/.keyspout/shares/API_KEY-cursor.ksp -- sh -c 'test -n "$API_KE
 Expect **Ready**. The first run consumes the token. Repeat the command to check that the second run fails.
 
 ## Platforms
+
+![Protected browser view of incoming requests](requests.png)
 
 Start with Personal mode on macOS. Protected mode needs a separate standard account named `keyspout`. Both accounts use the same system binary.
 

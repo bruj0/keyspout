@@ -2,7 +2,7 @@
 <img src="mark.svg" width="72" alt="">
 <h1>Keyspout</h1>
 <p><strong>Give one agent one secret for one run.</strong></p>
-<p>A local vault and a command-line tool for macOS.</p>
+<p>A local vault for macOS. Share secrets from the command line or use Operator and Vault on one desktop.</p>
 <p align="center">
   <a href="https://github.com/bruj0/keyspout/releases"><img src="https://img.shields.io/github/v/release/bruj0/keyspout?include_prereleases&amp;style=for-the-badge&amp;logo=github&amp;label=release&amp;color=adee37" alt="Latest release including prereleases"></a>
   <a href="https://github.com/bruj0/keyspout/releases"><img src="https://img.shields.io/github/downloads/bruj0/keyspout/total?style=for-the-badge&amp;color=1684ca" alt="Total release downloads"></a>
@@ -12,18 +12,27 @@
   <a href="https://bruj0.net/keyspout/docs/#binary"><img src="https://img.shields.io/badge/Homebrew-ksp-fbb040?logo=homebrew&amp;logoColor=white" alt="Homebrew formula for ksp"></a>
   <a href="https://github.com/bruj0/keyspout/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-646d82" alt="MIT license"></a>
 </p>
-<p><a href="docs/index.html">Get started</a> · <a href="index.html">See the walkthrough</a> · <a href="docs/index.html#binary">Install guide</a></p>
+<p><a href="docs/index.html#desktop">Mac apps</a> · <a href="docs/index.html">Get started</a> · <a href="index.html">See the walkthrough</a> · <a href="docs/index.html#binary">Install guide</a></p>
 </div>
-<p><img src="requests.png" alt="Protected mode with sample requests in the Keyspout account" /></p>
+<p><a href="docs/index.html#desktop"><img src="desktop/desktop.png" alt="Keyspout Operator and Vault on one desktop with both Dock icons"></a></p>
+<h2 id="mac-apps">Mac apps</h2>
+<p>Use both apps from your Operator login. The vault service runs under a separate standard account named <code>keyspout</code>. You can authorize a request without switching users.</p>
+<ul><li><a href="docs/index.html#desktop-request"><strong>Keyspout Operator</strong></a> · Enroll an agent, sign a request and run a command with an approved token.</li><li><a href="docs/index.html#desktop-vault"><strong>Keyspout Vault</strong></a> · Store secrets, compare fingerprints and approve or deny requests.</li></ul>
+<h3>Install both apps and the CLI</h3>
+<p><a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg" download>Download the universal DMG</a> · <a href="docs/index.html#desktop-setup">Setup guide</a> · <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify the build</a></p>
+<p>On macOS 14 or later, open the disk image and run <strong>Keyspout.pkg</strong>. To use the same installer through Homebrew, run:</p>
+<pre><code>brew install --cask bruj0/tap/keyspout</code></pre><p>Finish setup in Terminal. Approve creation of the standard <code>keyspout</code> account if needed. Enter a new vault password twice at the hidden prompts. Open both apps in Applications.</p>
+<blockquote><strong>Unnotarized beta.</strong> Verify the build before installation. Keep v1 vaults separate. Use the CLI formula below if you only need the command line.</blockquote>
 <h2 id="contents">Contents</h2>
-<p><a href="#quick-start">Quick start</a> · <a href="#platforms">Platforms</a> · <a href="#integrations">Integrations</a> · <a href="#why-keyspout">Why Keyspout</a> · <a href="#how-it-works">How it works</a> · <a href="#cli-reference">CLI reference</a> · <a href="#upgrading">Upgrading</a> · <a href="#development">Development</a> · <a href="#security">Security</a> · <a href="#license">License</a></p>
+<p><a href="#mac-apps">Mac apps</a> · <a href="#quick-start">Quick start</a> · <a href="#platforms">Platforms</a> · <a href="#integrations">Integrations</a> · <a href="#why-keyspout">Why Keyspout</a> · <a href="#how-it-works">How it works</a> · <a href="#cli-reference">CLI reference</a> · <a href="#upgrading">Upgrading</a> · <a href="#development">Development</a> · <a href="#security">Security</a> · <a href="#license">License</a></p>
 <h2 id="quick-start">Quick start</h2>
-<blockquote>The tap installs <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1">2.0.0-beta.1</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
+<p>Already installed the desktop apps? Skip this CLI-only setup and <a href="docs/index.html#desktop-enroll">enroll an agent</a>.</p>
+<blockquote>For a CLI-only install, the tap provides <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.2">2.0.0-beta.2</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
 <p>Read the <a href="https://bruj0.net/keyspout/docs/#binary">Homebrew guide</a> first. Use a fresh macOS account for Personal mode.</p>
 <pre><code class="language-sh">brew install bruj0/tap/ksp
 command -v ksp
 ksp --version</code></pre>
-<p>Check for <code>ksp 2.0.0-beta.1</code> before setup. If you see v1, stop and check your PATH.</p>
+<p>Check for <code>ksp 2.0.0-beta.2</code> before setup. If you see v1, stop and check your PATH.</p>
 <pre><code class="language-sh">ksp install --agent cursor
 ksp status
 </code></pre>
@@ -36,6 +45,7 @@ ksp share API_KEY --with cursor --for 1h --uses 1
 </code></pre>
 <p>Expect <strong>Ready</strong>. The first run consumes the token. Repeat the command to check that the second run fails.</p>
 <h2 id="platforms">Platforms</h2>
+<p><a href="requests.png"><img src="requests.png" alt="Protected browser view of incoming requests" loading="lazy"></a></p>
 <p>Start with Personal mode on macOS. Protected mode needs a separate standard account named <code>keyspout</code>. Both accounts use the same system binary.</p>
 <h2 id="integrations">Integrations</h2>
 <p>Preview names with <code>ksp import --preview .env</code>. Review the list before you import. For Bitwarden, open the import view with <code>ksp ui</code> and check the scope before confirming.</p>
@@ -97,4 +107,4 @@ cargo test --workspace &lt; /dev/null
 <p>A child can print or save a value. Expiry cannot recall a copy. Only run commands you trust. Report vulnerabilities privately. Keep credentials and vault files out of reports.</p>
 <h2 id="license">License</h2>
 <p>Keyspout uses the MIT License.</p>
-</main><footer><span>Keyspout · v2.0.0-beta.1</span><a href="docs/index.html">Documentation</a><a href="readme.html">README</a><a href="index.html">Overview ↑</a></footer><script src="site.js"></script></body></html>
+</main><footer><span>Keyspout · v2.0.0-beta.2</span><a href="docs/index.html">Documentation</a><a href="readme.html">README</a><a href="index.html">Overview ↑</a></footer><script src="site.js"></script></body></html>

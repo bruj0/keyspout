@@ -22,7 +22,22 @@ export class ApiError extends Error {
 
 export const TOKEN = new URLSearchParams(window.location.search).get("t") ?? "";
 
+interface DesktopChannel {
+  postMessage(frame: {path: string; body: unknown}): Promise<Record<string, unknown>>;
+}
+
+const channel = (window as Window & { webkit?: {messageHandlers?: {keyspout?: DesktopChannel}} })
+  .webkit?.messageHandlers?.keyspout;
+export const desktop = location.protocol === "file:" && channel !== undefined;
+
 export async function api(path: string, body: unknown): Promise<Record<string, unknown>> {
+  if (desktop && channel) {
+    const reply = await channel.postMessage({path, body: body ?? {}});
+    if (typeof reply["error"] === "string" || (reply["ok"] === false && path !== "/api/invoke")) {
+      throw new ApiError(String(reply["error"] || reply["stderr"] || "Operation refused"), reply);
+    }
+    return reply;
+  }
   const res = await fetch(path, {
     method: "POST",
     headers: {

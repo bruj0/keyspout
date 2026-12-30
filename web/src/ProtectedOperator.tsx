@@ -34,7 +34,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ApiError, api, asArray, errorMessage, fmtTime, invoke, splitCommand, type Answer } from "./api";
+import { ApiError, desktop, api, asArray, errorMessage, fmtTime, invoke, splitCommand, type Answer } from "./api";
 
 type View = "overview" | "agents" | "requests" | "run" | "settings";
 
@@ -254,6 +254,7 @@ export function ProtectedOperatorApp(): ReactElement {
   const [runResult, setRunResult] = useState("");
   const [prefCommand, setPrefCommand] = useState(() => {
     try {
+      if (desktop) return "";
       const stored = window.localStorage.getItem("keyspout.operator.defaultCommand") || "";
       return stored.trim() === "env" ? "" : stored;
     } catch {
@@ -261,6 +262,17 @@ export function ProtectedOperatorApp(): ReactElement {
     }
   });
   const [prefMessage, setPrefMessage] = useState("");
+  useEffect(() => {
+    if (!desktop) return;
+    let active = true;
+    api("/desktop/command", {}).then(saved => {
+      const current = saved["value"];
+      if (active && typeof current === "string" && current.trim() !== "env") {
+        setPrefCommand(current);
+      }
+    }).catch(() => { if (active) setPrefMessage("Could not read the app preference."); });
+    return () => { active = false; };
+  }, []);
 
   const initialisedView = useRef(false);
   const initialised = useRef(false);
@@ -634,14 +646,19 @@ export function ProtectedOperatorApp(): ReactElement {
     }
   }
 
-  function savePreference(): void {
+  async function savePreference(): Promise<void> {
     const value = prefCommand.trim();
     setPrefCommand(value);
     try {
+      if (desktop) {
+        await api("/desktop/command", {value});
+        setPrefMessage("Saved in Operator on this Mac. Use only nonsecret arguments.");
+        return;
+      }
       window.localStorage.setItem("keyspout.operator.defaultCommand", value);
       setPrefMessage("Preference saved in this browser. Use only nonsecret arguments.");
     } catch {
-      setPrefMessage("This browser did not allow saving the preference.");
+      setPrefMessage(desktop ? "Could not save this app preference." : "This browser did not allow saving the preference.");
     }
   }
 
@@ -1397,7 +1414,7 @@ export function ProtectedOperatorApp(): ReactElement {
                       <CheckCircle2 className="size-4" /> UI preferences
                     </CardTitle>
                     <CardDescription>
-                      Local browser preferences only. No password, token or secret is stored.
+                      {desktop ? "Operator saves this command in your account preferences. Use only nonsecret arguments." : "Local browser preferences only. No password, token or secret is stored."}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="grid gap-2 sm:max-w-md">
@@ -1412,15 +1429,16 @@ export function ProtectedOperatorApp(): ReactElement {
                       />
                     </label>
                     <div>
-                      <Button data-testid="operator-pref-save" size="sm" onClick={savePreference}>
+                      <Button data-testid="operator-pref-save" size="sm" onClick={() => void savePreference()}>
                         Save preference
                       </Button>
-                      <Button variant="ghost" onClick={() => {
+                      <Button variant="ghost" onClick={async () => {
                         try {
-                          localStorage.removeItem("keyspout.operator.defaultCommand");
+                          if (desktop) await api("/desktop/command",{value:""});
+                          else localStorage.removeItem("keyspout.operator.defaultCommand");
                           setPrefCommand("");
                           setPrefMessage("Default command cleared.");
-                        } catch { setPrefMessage("This browser blocked the change."); }
+                        } catch { setPrefMessage(desktop ? "Could not clear the app preference." : "This browser blocked the change."); }
                       }}>Clear default</Button>
                     </div>
                     {prefMessage && (
@@ -1485,7 +1503,7 @@ export function ProtectedOperatorApp(): ReactElement {
                 id="req-name"
                 data-testid="req-name"
                 autoComplete="off"
-                list="operator-public-secrets"
+                list={desktop ? undefined : "operator-public-secrets"}
                 placeholder="DATABASE_URL"
                 value={newSecret}
                 onChange={(event) => setNewSecret(event.target.value)}
@@ -1496,6 +1514,18 @@ export function ProtectedOperatorApp(): ReactElement {
                 ))}
               </datalist>
             </label>
+            {/* WebKit can leave the native datalist above the next screen after signing. */}
+            {desktop && newSecret && (
+              <div className="flex flex-wrap gap-2">
+                {secrets.filter(name => name !== newSecret && name.toLowerCase().includes(newSecret.toLowerCase()))
+                  .slice(0, 5).map(name => (
+                    <Button key={name} type="button" size="sm" variant="outline"
+                      className="h-auto whitespace-normal break-all" onClick={() => setNewSecret(name)}>
+                      {name}
+                    </Button>
+                  ))}
+              </div>
+            )}
             <label className="grid gap-1 text-xs text-muted-foreground">
               Agent
               <select id="req-agent" data-testid="req-agent"

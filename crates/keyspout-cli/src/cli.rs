@@ -29,6 +29,8 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Cmd {
     /// Back up and clear a Personal vault, then install a fresh vault.
+    ///
+    /// For a reset without reinstalling, use `ksp setup --reset`.
     Reset {
         /// Start a new Personal vault after verified backup and confirmation.
         #[arg(long, required = true)]
@@ -126,9 +128,8 @@ job before sharing from the Protected store."
         /// Do not write a system sweep job (launchd on macOS).
         #[arg(long)]
         no_scheduler: bool,
-        /// Back up and delete an existing vault. Personal mode stops after
-        /// the reset (run `ksp setup` again for a fresh vault); Protected
-        /// mode continues to fresh Protected setup.
+        /// Back up and delete an existing vault, then stop without
+        /// reinstalling. Run `ksp setup` again for a fresh vault.
         #[arg(long)]
         reset: bool,
         /// Confirm reset for a script without an interactive prompt.
@@ -281,6 +282,9 @@ job before sharing from the Protected store."
         /// Do not open the browser.
         #[arg(long)]
         no_browser: bool,
+        /// Serve one account-bound desktop session on inherited pipes.
+        #[arg(long, hide = true)]
+        desktop: Option<String>,
     },
 }
 
@@ -526,7 +530,10 @@ pub fn run(args: Cli) -> Result<i32, KspError> {
             }
             Ok(0)
         }
-        Cmd::Ui { port, no_browser } => {
+        Cmd::Ui { port, no_browser, desktop } => {
+            if desktop.is_some() {
+                return Err(KspError::Io("desktop requires a Protected account".into()));
+            }
             let store = ops::store()?;
             ui::run(&store, port, json, no_browser)
         }

@@ -144,12 +144,13 @@ fn run_operator(discovery: protected::Discovery, cmd: Cmd, json: bool) -> Result
             }
             Ok(0)
         }
-        Cmd::Ui { port, no_browser } => ui::run_protected(
+        Cmd::Ui { port, no_browser, desktop } => ui::run_protected(
             discovery,
             ui::UiRole::ProtectedOperator,
             port,
             json,
             no_browser,
+            desktop,
         ),
         Cmd::Run {
             token,
@@ -323,12 +324,13 @@ fn run_keyspout(discovery: protected::Discovery, cmd: Cmd, json: bool) -> Result
             }
             Ok(0)
         }
-        Cmd::Ui { port, no_browser } => ui::run_protected(
+        Cmd::Ui { port, no_browser, desktop } => ui::run_protected(
             discovery,
             ui::UiRole::ProtectedKeyspout,
             port,
             json,
             no_browser,
+            desktop,
         ),
         Cmd::Backup { out } => {
             validate_before_command(&discovery)?;

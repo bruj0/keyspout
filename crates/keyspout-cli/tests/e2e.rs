@@ -883,6 +883,17 @@ fn migrate_and_setup_help_name_the_roles_and_explain_reset() {
             "setup help mentions {forbidden}: {setup}"
         );
     }
+    assert!(
+        setup.contains("without reinstalling")
+            && !setup.contains("continues to fresh Protected setup"),
+        "setup help must describe reset as reset-only in both modes: {setup}"
+    );
+
+    let reset = s.ok(&["reset", "--help"], None);
+    assert!(
+        reset.contains("`ksp setup --reset`"),
+        "reset help must point to the reset-only command: {reset}"
+    );
 }
 
 #[test]

@@ -12,12 +12,37 @@ Keep secrets, vault files, tokens, local UI links, and recovery keys out of
 reports. Please give the maintainer time to investigate before you share
 details in public.
 
-## Beta testing
+## Review the Mac beta
 
-[2.0.0-beta.1](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1)
-is a public prerelease. Use a fresh macOS account and keep v1 data separate.
-Report the exact version from `ksp --version`. The macOS builds lack Apple
-Developer ID signatures and notarization.
+Keyspout Operator, Vault, the vault service and `ksp` share one universal image.
+This preview has local, ad hoc code signatures. Apple has neither signed the
+installer with Developer ID nor notarized this build. A downloaded package
+may trigger Gatekeeper. Respect managed-device policies. Never disable
+Gatekeeper for this installation.
+
+1. Download the [DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg) and its [checksum](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg.sha256).
+2. In Downloads, check the hash and confirm the source using an authenticated
+   GitHub CLI. Compare the tag with the commit that you expect to install.
+
+```sh
+file=Keyspout-2.0.0-beta.2-universal.dmg
+shasum -a 256 -c "$file.sha256"
+gh attestation verify "$file" --repo bruj0/keyspout \
+  --signer-workflow bruj0/keyspout/.github/workflows/attest.yml \
+  --source-ref refs/tags/v2.0.0-beta.2 --deny-self-hosted-runners
+```
+
+3. If either check fails, stop. The Homebrew cask checks the download digest.
+   Both routes use the same package and a separate local Terminal prompt.
+   The administrator can change the installed software. The console login
+   controls the shared display. Give agents no Accessibility, Input Monitoring
+   or Screen Recording access.
+
+### Earlier release
+
+The original [2.0.0-beta.1](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1)
+CLI build used the main ref. Use the exact main commit in the example below
+only for those beta.1 files. Keep v1 vaults separate.
 
 ## Limits of secret sharing
 

@@ -13,6 +13,17 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Require explicit approval before dist can touch a release tag
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        env:
+          APPROVAL: ${{ vars.APPROVED_RELEASE }}
+        run: |
+          set -euo pipefail
+          if [[ "$APPROVAL" != "$GITHUB_REF_NAME@$GITHUB_SHA" ]]; then
+            echo "::error::Set APPROVED_RELEASE to the reviewed tag@full-commit only after approval."
+            exit 1
+          fi
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --locked < /dev/null
@@ -396,6 +407,18 @@ jobs:
     with:
       tag: ${{ fromJson(needs.plan.outputs.val).announcement_tag }}
 
+  desktop:
+    needs: plan
+    if: github.event_name == 'workflow_dispatch' || needs.plan.outputs.publishing == 'true'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/desktop.yml
+    with:
+      tag: ${{ fromJson(needs.plan.outputs.val).announcement_tag }}
+
   host:
     needs:
       - plan
@@ -404,12 +427,13 @@ jobs:
       - smoke
       - attest
       - packages
+      - desktop
     if: >-
       always() && needs.plan.outputs.publishing == 'true' &&
       needs.build-global-artifacts.result == 'success' &&
       needs.build-local-artifacts.result == 'success' &&
       needs.smoke.result == 'success' && needs.attest.result == 'success' &&
-      needs.packages.result == 'success'
+      needs.packages.result == 'success' && needs.desktop.result == 'success'
     # A human approves the publish. A pushed tag builds, gates and smoke-tests,
     # then stops here until someone approves the `release` environment. That
     # closes the quiet-publish path: a leaked token cannot publish a binary
@@ -491,48 +515,94 @@ jobs:
       - name: Cleanup
         run: rm -f artifacts/*-dist-manifest.json
 
+      - name: Check the Mac payload before GitHub publication
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cd artifacts
+          test -s "Keyspout-${TAG#v}-universal.dmg"
+          test "$(find . -name 'Keyspout-*-universal.dmg' | wc -l)" -eq 1
+          shasum -a 256 -c "Keyspout-${TAG#v}-universal.dmg.sha256"
+
       - name: Create GitHub Release
         env:
           PRERELEASE_FLAG: "${{ fromJson(steps.host.outputs.manifest).announcement_is_prerelease && '--prerelease' || '' }}"
           ANNOUNCEMENT_TITLE: "${{ fromJson(steps.host.outputs.manifest).announcement_title }}"
           ANNOUNCEMENT_BODY: "${{ fromJson(steps.host.outputs.manifest).announcement_github_body }}"
           RELEASE_COMMIT: "${{ github.sha }}"
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
         run: |
-          echo "$ANNOUNCEMENT_BODY" > $RUNNER_TEMP/notes.txt
+          {
+            echo "## macOS desktop"
+            echo "Download Keyspout-${RELEASE_TAG#v}-universal.dmg for Operator, Vault and the CLI."
+            echo "This build is locally signed and has no Apple notarization. Verify GitHub provenance first."
+            echo "See https://bruj0.net/keyspout/docs/#desktop-setup for setup."
+            echo
+            echo "$ANNOUNCEMENT_BODY"
+          } > "$RUNNER_TEMP/notes.txt"
           gh release create "${{ needs.plan.outputs.tag }}" --target "$RELEASE_COMMIT" $PRERELEASE_FLAG --title "$ANNOUNCEMENT_TITLE" --notes-file "$RUNNER_TEMP/notes.txt" artifacts/*
 
-  publish-homebrew-formula:
-    needs:
-      - plan
-      - host
-    runs-on: ubuntu-22.04
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PLAN: ${{ needs.plan.outputs.val }}
-      GITHUB_USER: "bruj0"
-      GITHUB_EMAIL: "ramakandra@gmail.com"
-    if: ${{ needs.host.result == 'success' && !fromJson(needs.plan.outputs.val).announcement_is_prerelease }}
+  publish-homebrew:
+    # Only an approved tag may update the tap. Keep the CLI formula and desktop cask separate.
+    needs: [plan, host, desktop]
+    if: >-
+      needs.host.result == 'success' && needs.desktop.result == 'success' &&
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+      github.repository == 'bruj0/keyspout' && vars.MANUAL_TAP_UPDATE != 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    environment: release
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          persist-credentials: true
-          repository: "bruj0/homebrew-tap"
-          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-
-      - name: Fetch the generated formula outside the tap
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: artifacts-build-global
-          path: candidate
-
-      - name: Update only the stable Keyspout formula
+          persist-credentials: false
+      - name: Verify the public release against the signed build
         env:
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test "$(grep -Fc "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/" candidate/ksp.rb)" -eq 4
-          install -m 0644 candidate/ksp.rb Formula/ksp.rb
-          git add Formula/ksp.rb
-          git -c user.name="$GITHUB_USER" -c user.email="$GITHUB_EMAIL" commit -m "ksp ${TAG#v}"
-          git push
+          [[ "$TAG" == "$GITHUB_REF_NAME" && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
+          file="Keyspout-${TAG#v}-universal.dmg"
+          mkdir published
+          gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -Fx false
+          gh release download "$TAG" -p "$file" -p "$file.sha256" -D published
+          gh attestation verify "published/$file" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/attest.yml" \
+            --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          python3 .github/desktop_cask.py "published/$file" > keyspout.rb
+          ruby -c keyspout.rb
+      - name: Check that the generated CLI formula matches this tag
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: artifacts-build-global
+          path: candidate
+      - name: Compare all Homebrew archives with the public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ruby -c candidate/ksp.rb
+          python3 .github/verify_formula.py candidate/ksp.rb "$GITHUB_REF_NAME"
+      - name: Fetch the shared tap after verification
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: bruj0/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - name: Publish the approved cask and the separate CLI formula
+        run: |
+          set -euo pipefail
+          mkdir -p tap/Casks
+          install -m 0644 keyspout.rb tap/Casks/keyspout.rb
+          cd tap
+          install -m 0644 ../candidate/ksp.rb Formula/ksp.rb
+          git add Casks/keyspout.rb Formula/ksp.rb
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "keyspout desktop ${GITHUB_REF_NAME#v}"
+          git push origin HEAD:main

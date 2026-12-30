@@ -1,0 +1,16 @@
+#!/bin/bash
+# Installer runs without a controlling terminal. Send only the command path to
+# the console. Manual setup remains available for MDM or a closed user session.
+set -euo pipefail
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+[[ $3 == / ]]
+stage=/Library/KeyspoutSetup
+[[ -d $stage && ! -L $stage && $(stat -f %u "$stage") == 0 ]]
+chown -R root:wheel "$stage"
+chmod -R go-w "$stage"
+name=$(stat -f %Su /dev/console)
+echo "Complete setup in Terminal with $stage/Setup.command"
+if [[ $name != root && $name != loginwindow && $name != keyspout ]] && id -u "$name" >/dev/null 2>&1; then
+    launchctl asuser "$(id -u "$name")" sudo -n -Hu "$name" /usr/bin/open -a Terminal "$stage/Setup.command" ||
+        echo "Open $stage/Setup.command in Terminal to continue." >&2
+fi

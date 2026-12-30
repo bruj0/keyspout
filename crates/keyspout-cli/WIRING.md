@@ -92,6 +92,17 @@ sharing workflow uses no resident daemon, detached worker, account switch,
 `su`, `sudo` or `doas`. `ksp ui` is a separate, explicitly foregrounded
 role service for the signed-in account (ADR 0031).
 
+## Optional desktop session
+
+`ksp ui --desktop ROLE` verifies that the discovered account matches the
+requested Protected role. Read a four-byte big-endian size followed by a UTF-8
+JSON object with `path` and `body`. Each reply uses the same framing and contains
+one JSON response object. Inbound requests are capped at 256 KiB. Close stdin
+to end the session. No HTTP listener or bearer URL is created. The dispatcher
+checks the existing role allowlist. The Vault requires a new password for
+writes and reveal even when the session caches a password for review or listing.
+The macOS adapter owns launch, private pipe creation and peer authentication.
+
 ## Data Flow
 
 - Crate arguments in, stdout (prose or one JSON document) and stderr out.

@@ -1,7 +1,5 @@
 # Keyspout UI Manual
 
-[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary)
-
 Run `ksp ui` in the account that owns the task. Check the role in the header
 before you import passwords, sign a request or approve access.
 
@@ -9,6 +7,7 @@ before you import passwords, sign a request or approve access.
 |---|---|
 | Unlock my own vault or store a secret | [Personal](#1-personal-ui) |
 | Import a file or copy Bitwarden passwords | [Personal Import](#15-import-a-env-file-or-bitwarden-vault) or [Protected Import](#35-import-env-files-and-bitwarden-logins) |
+| Paste .env contents into the Protected vault | [Paste .env](#paste-env-contents) |
 | Ask for access or run an approved command | [Protected Operator](#2-protected-operator-ui) |
 | Decide a request or manage the Protected vault | [Protected Keyspout](#3-protected-keyspout-app-ui) |
 | Back up the Protected vault or stage a restore | [Recovery](#36-recovery-backup-restore-migrate-and-reset) |
@@ -24,6 +23,17 @@ Related documents:
 - [`DEVELOPMENT.md`](DEVELOPMENT.md) covers building and guest testing.
 - [`docs/architecture.md`](docs/architecture.md) covers the crates and the
   service boundary.
+
+## Open both Protected apps on macOS
+
+Install the [optional macOS apps](desktop/macos/README.md) for an existing
+Protected binding. Open **Keyspout Operator** (paper plane) and **Keyspout
+Vault** (lock) from Applications or pin both to the Dock. Both windows open on
+the Operator desktop. Vault runs its backend under the separate `keyspout`
+account. Unlock Vault at the native password prompt. The workflows below
+also apply in the two apps. Vault opens native prompts for passwords, secret
+values and file selection. To preview pasted `.env` contents in Vault, copy
+the text and select **Preview .env from clipboard**.
 
 ## Before you start
 
@@ -72,7 +82,7 @@ request ID to follow the same request on both pages.
 | Step | Operator | Keyspout |
 |---|---|---|
 | 1. Enroll once | Open **Agents** and select **Enroll agent**. | [Verify the agent and approve enrollment](#33-agents-list-approve-enrollment-and-remove-enrollment). |
-| 2. Ask for access | [Sign a request](#23-requests-create-restore-search-and-filter) for one secret and agent. Set the duration and use count. | Open **Requests** and select **List requests**. |
+| 2. Ask for access | [Sign a request](#23-requests-create-restore-search-and-filter) for one secret and agent. Check the defaults of one hour and one use. | Open **Requests** and select **List requests**. |
 | 3. Decide | Wait for a decision. **Refresh status** checks the selected request. | [Review the pinned version](#32-review-approve-and-deny-signed-requests) and confirm approval or denial. |
 | 4. Use the token | [Fetch the approved token and run a command](#24-review-an-approved-request-fetch-its-token-and-run-it). | An approval issues the token. A denial ends the request. |
 
@@ -312,10 +322,10 @@ member trusts another member's agent key is still open.
 
 ## 2. Protected Operator UI
 
-The Protected Operator page runs as the Operator account (`myuser` in the test
-layout). It has read models and request actions but no vault unlock, review,
-recovery or reset control. The header says **This account cannot open the
-vault**.
+The Operator account (`myuser` in the test layout) can see public names,
+request access and run a command with a fetched token. The header says
+**This account cannot open the vault**. Only the Keyspout account can
+approve requests or recover the vault.
 
 If you already have signed requests, the page opens **Requests**. Otherwise
 start on **Overview**. The next step depends on your agent and the queue.
@@ -348,7 +358,7 @@ Use **Refresh** to update the whole page after the other account acts.
 | **Enroll this agent.** | Submit the enrollment request for this local agent. |
 | **Waiting for Keyspout.** | Ask the Keyspout account to approve the enrollment. |
 | **Verify both fingerprints with Keyspout.** | Stop and compare both keys with the vault owner. |
-| **Ready to request.** | Open **Requests** to sign a request. |
+| **Ready to request** | Select **New signed request** in the agent’s row to start with that agent. |
 
 Select an agent row to see both full fingerprints. Compare the full values
 before you sign. On narrow screens the list keeps the name and state visible.
@@ -361,16 +371,26 @@ before you sign. On narrow screens the list keeps the name and state visible.
 
 ### 2.3 Requests: create, restore, search and filter
 
-1. Open **Requests → New signed request**. Choose the public secret name and
-   the enrolled agent. Set the duration and **Uses**. Check the summary above
-   the buttons. **Sign request** sends it for review. Escape closes the form.
-2. In **My requests**, select the new row. Check the request ID before sharing
-   it with the reviewer. After you restart the UI, the list still shows the
-   requests this account signed.
-3. Search by secret, agent or request ID. Use **State** to narrow the results.
+1. Open **Requests → New signed request**. You can also start from an approved
+   agent’s row in **Agents** or a secret in **Overview → Public catalog**.
+   The form keeps your selection. For any field you haven’t chosen, it uses
+   the first public secret or the first approved local agent, if available.
+2. Check **Secret name** and choose an approved local agent from the **Agent**
+   dropdown. If no agent is available, check enrollment in **Agents**.
+   After approval, select **Refresh enrollment status**.
+3. Each new request starts with **Expires after** set to `1h` and **Uses** set
+   to `1`. Change either limit if needed. Check the secret, agent and limits
+   in the summary before you select **Sign request**. **Cancel** or Escape
+   closes the form without signing.
+
+   ![New signed request with an approved agent, one hour and one use](docs/ui-manual/operator/operator-06-new-request-dialog.png)
+
+4. In **My requests**, select the new row. Check the request ID before sharing
+   it with the reviewer. The list survives a restart.
+5. Search by secret, agent or request ID. Use **State** to narrow the results.
    Choose **Clear the filter** when no rows match. On narrow screens, **All requests**
    returns to the search field and keeps your filters.
-4. Read the update time below the list. If the read failed, select **Retry**.
+6. Read the update time below the list. If the read failed, select **Retry**.
    Use **Refresh status** to check the selected request before fetching.
 
 | State | Next action |
@@ -391,8 +411,6 @@ to see what you can do now.
 
 ![Protected Operator Requests list](docs/ui-manual/operator/operator-05-requests.png)
 
-![Protected Operator new signed request dialog](docs/ui-manual/operator/operator-06-new-request-dialog.png)
-
 ![Protected Operator request created](docs/ui-manual/operator/operator-07-request-created.png)
 
 ![Protected Operator request list restored after reload](docs/ui-manual/operator/operator-08-requests-restored.png)
@@ -407,13 +425,17 @@ to see what you can do now.
    and expiry. Choose **Fetch approved token**. Verify the request ID and agent
    in the dialog. Confirm to copy the verified token into the agent’s private
    directory. **Cancel** leaves the token available to fetch.
-2. Select **Run fetched token** to fill in the agent and token path. If you
-   opened **Run** directly, choose **Select** beside the fetched request.
-   Expand **Advanced token path and agent** to check the target.
-3. Enter the command. Read **Reviewed arguments** to check how Keyspout split
+2. Select **Run fetched token**. Keyspout selects that token for you. If you
+   open **Run** directly, match the secret, agent and **Request ID** to your
+   approval. Choose **Select** and check that the button reads **Selected**.
+3. Choose **More info** to check the full token path, expiry, share reference
+   and request digest. **Uses** shows the approved limit. It does not track
+   remaining uses. Select **Close details**. Expand **Advanced token path and
+   agent** only if you need to enter a path or agent manually.
+4. Enter the command. Read **Reviewed arguments** to check how Keyspout split
    it. Select **Review and run**. Check the command and token once more.
    **Cancel** or Escape consumes no use. **Run command** starts the child.
-4. Read the exit status. Output starts hidden because a command can print
+5. Read the exit status. Output starts hidden because a command can print
    secrets. Select **Show output** in private, then **Hide output**. Changing
    the target or leaving the view clears the result. If `env` prints only
    `NAME=`, the assignment is empty. Check the version that Keyspout shared.
@@ -425,7 +447,9 @@ to see what you can do now.
 
 ![Protected Operator request fetched](docs/ui-manual/operator/operator-13-request-fetched.png)
 
-![Protected Operator run view with fetched token](docs/ui-manual/operator/operator-14-run-view.png)
+![Run with the secret, agent and request ID on the selected token](docs/ui-manual/operator/operator-14-run-view.png)
+
+![More info shows the full token path and approved limits](docs/ui-manual/operator/operator-token-details.png)
 
 ![Protected Operator run confirmation dialog](docs/ui-manual/operator/operator-15-run-dialog.png)
 
@@ -503,14 +527,17 @@ signed request. It gives you time to check what the agent would receive.
 2. Click the row or select **Review**. To find an ID, paste it into search.
    The selected row turns green. The details show progress until the CLI
    verifies the signature and pins the exact Record.
-3. Check **Version** and **Decide by**. Compare the secret, agent, recipient
-   fingerprint and request key with the expected enrollment. Check the record
-   ID and digests. The review deadline limits how long you can decide.
-   The share expiry limits how long the agent can use the token.
-4. Select **Approve and issue token** or **Deny request**. Compare the pinned
-   fields again in the dialog. Enter the vault password if prompted. Confirm
-   with the same button label. Escape or **Cancel** leaves the request pending.
-5. Check the decision message above the queue. Approval lets the Operator
+3. Check **Secret**, **Agent**, the pinned version and **Uses**. **Decide by**
+   is your deadline to approve or deny. **Share expiry** is the deadline
+   for the agent to use the token.
+4. Expand **Request ID, fingerprints and digests**. Match the request ID
+   with the Operator’s request. Compare both key fingerprints with the
+   enrollment. Check the record ID and digests.
+5. Select **Approve and issue token** or **Deny request**. Check the summary
+   in the dialog. You can expand the same details here. Enter the vault
+   password if prompted. Confirm with the same button label. Escape or
+   **Cancel** leaves the request pending.
+6. Check the decision message above the queue. Approval lets the Operator
    fetch the token. Denial issues no token. Both remove the pending row.
 
 If the review expires or the request changes, reload the queue and review
@@ -595,25 +622,36 @@ to review names from a file or copy Bitwarden passwords.
 
 ### 3.5 Import .env files and Bitwarden logins
 
-Run this workflow as the **Keyspout** account. Check **Import into the
-Protected vault** before you write. The Operator can read the names you add.
-Choose names you can share with that account.
+Open **Import** in the **Protected Keyspout app**. The Operator can read
+the names you add. Check that you can share each name before importing.
+
+#### Paste .env contents
+
+1. Under **Choose a source**, select **Paste .env**.
+2. Copy the file contents and paste them into the field, one `NAME=value`
+   pair per line. The field stays blank by design. Keyspout immediately
+   previews the names below it without showing the values.
+3. Check the names and count. Select **Import 2 secrets** for the example
+   below. The button shows the count for your paste. To start over, choose
+   **Clear preview** or switch sources.
+4. When **Import complete** appears, select **Open secret list**. A changed
+   value creates a new version.
+
+![Paste .env preview with two names and no values](docs/ui-manual/keyspout/keyspout-paste.png)
 
 #### Import a .env file into the Protected vault
 
-1. Enter a **.env path** that the Keyspout account can read and choose
-   **Preview path**. Or use **Upload a .env file** to preview a browser file.
-2. Under **Review**, check the source, count and names. **New version** marks
-   a name already in the loaded secret list. **Check on import** means the
-   list could not confirm a match. **Clear preview** discards the review.
-3. For a path, choose **Import reviewed names**. Editing the path clears the
-   preview. If names changed on disk, preview again. Keyspout reads the latest
-   values for the reviewed names. For an upload, select the button with the
-   name count to write the bytes you previewed.
-4. Check **Import complete** and select **Open secret list**. If Keyspout
-   refuses a path, check the filename and access from the Keyspout account.
+| Source | How to preview | What Keyspout imports |
+|---|---|---|
+| **Upload file** | Drop a file on the upload area or select **Choose file**. | The text you reviewed, just as with **Paste .env**. |
+| **File path** | Enter a path the Keyspout account can read. Select **Preview names**. | The values on disk at import time. If the names change, preview again. |
 
-![Protected Keyspout Import view](docs/ui-manual/keyspout/keyspout-27-import.png)
+Check the source and names. Select the **Import** button with the secret
+count. Editing a path clears the preview. If Keyspout refuses a path, check
+the filename and the Keyspout account’s access. After import, select
+**Open secret list** to check the result.
+
+![File path selected under Choose a source](docs/ui-manual/keyspout/keyspout-27-import.png)
 
 ![Protected Keyspout path preview](docs/ui-manual/keyspout/keyspout-28-import-path-preview.png)
 
@@ -630,7 +668,7 @@ Choose names you can share with that account.
 1. Use a verified `bw` executable that the Operator cannot change. Unlock Bitwarden as **Keyspout** and start
    `ksp ui` in the same terminal with `BW_SESSION` set. Follow the
    [session steps](#import-passwords-from-bitwarden) in that account.
-2. Choose **Import → Import from Bitwarden**. Check the **Protected** destination
+2. Choose **Import → Bitwarden → Import from Bitwarden**. Check the **Protected** destination
    and the warning about public names. Cancel if any login name must stay private.
    **Import passwords** copies all available login passwords.
 
@@ -653,33 +691,39 @@ unlock Bitwarden again and restart the service from that terminal.
 
 ### 3.6 Recovery: backup, restore, migrate and reset
 
-Open **Recovery**. The page writes verified backups and stages restore and
-migration copies into fresh directories. Staging never replaces the live vault
-and never revives old tokens or private keys. Cutover completes only after
-explicit setup adoption.
+Open **Recovery** as Keyspout. The file and folder buttons open macOS
+dialogs on the Keyspout account’s active desktop. If you run Keyspout
+without a desktop, enter full paths in the fields instead. Use paths on
+the computer running `ksp ui`.
 
-| Recovery overview | Recovery actions |
-|---|---|
-| ![Protected Recovery overview](docs/ui-manual/keyspout/keyspout-16-recovery.png) | ![Recovery with backup, restore, migration and reset](docs/ui-manual/keyspout/keyspout-34-recovery.png) |
+Choosing a path only fills the field. Restore and migration create a
+separate copy. The current vault stays active until you adopt the copy
+during setup. Old tokens and private keys stay inactive.
+
+![Recovery with Save as, Choose file, Choose folder and Choose parent](docs/ui-manual/keyspout/keyspout-16-recovery.png)
 
 #### Backup
 
-1. Enter a new filename under **Backup file (fresh path)**.
-2. Select **Write verified backup**. Check the backup path and the verification result.
-   Keep the password you used for this backup.
-3. If the [destination already exists](docs/ui-manual/keyspout/keyspout-bw-live-backup-refused.png),
-   choose a new filename. The existing backup stays in place.
+1. Under **Create a backup**, select **Save as…**. Choose a new filename
+   and check the path in **New backup file**.
+2. Select **Write verified backup**. Wait for **Verified backup written**
+   below the button. Keep the password you used for the backup.
+3. If the file already exists, choose another name. Keyspout leaves the
+   existing backup in place.
 
 ![Protected Keyspout verified backup written](docs/ui-manual/keyspout/keyspout-35-backup-written.png)
 
 #### Restore into a fresh directory
 
-1. Enter the backup archive path and a fresh restore directory.
-2. Select **Restore into fresh directory**. The confirmation dialog names the
-   archive, destination and the staged-copy consequence. Escape or Cancel
-   stages nothing. **Restore staged copy** confirms.
-3. Check the destination and vault ID under **Staged copy verified**.
-   The active vault still serves requests from its original directory.
+1. Under **Restore a backup**, select **Choose file** beside **Backup
+   archive**. If the field was empty when you wrote a backup, Keyspout
+   fills it with that backup’s path. Check which archive you want to restore.
+2. Beside **New restore folder**, select **Choose parent**. Keyspout adds
+   `keyspout-restored` to the path. Edit the name if that folder exists.
+3. Select **Review restore**. Check the archive and destination. Choose
+   **Restore staged copy** to proceed. Escape or **Cancel** closes the
+   dialog without creating a copy.
+4. Check the destination and vault ID under **Staged copy verified**.
 
 ![Protected Keyspout restore confirmation dialog](docs/ui-manual/keyspout/keyspout-36-restore-dialog.png)
 
@@ -692,12 +736,15 @@ Check the path and vault ID before you adopt the copy in setup.
 
 #### Stage a Personal migration
 
-1. Enter a Personal source directory and a fresh Protected destination.
-2. Select **Stage Personal migration**. The confirmation dialog names the
-   source, destination and the staged-copy consequence. Escape or Cancel stages
-   nothing. **Stage migration** confirms.
-3. The staged card names the migrated path and vault ID. It reminds you to stop
-   the old Personal sweep job and complete setup adoption explicitly.
+1. Under **Migrate a Personal vault**, select **Choose folder** beside
+   **Personal vault folder**. Choose the folder that holds the Personal vault.
+2. Beside **New Protected folder**, select **Choose parent**. Keyspout
+   suggests `keyspout-migrated` inside that folder. Edit the destination
+   if needed. The new folder must not already exist.
+3. Select **Review migration**. Check both paths. Choose **Stage migration**
+   to proceed. Escape or **Cancel** leaves the vault unchanged.
+4. Check the staged path and vault ID. Follow the instructions on the card
+   to stop the old Personal sweep job and adopt the copy during setup.
 
 ![Protected Keyspout migration confirmation dialog](docs/ui-manual/keyspout/keyspout-38-migrate-dialog.png)
 
@@ -711,10 +758,10 @@ Check the path and vault ID before you adopt the copy in setup.
 3. Keyspout writes and verifies an encrypted backup before deleting the old
    vault. If backup fails, the original vault stays in place. Resolve the
    backup error before you retry.
-4. Under **Reset complete**, record **Backup kept at** and **New vault id**.
-   Keep the old password for the backup. Unlock the fresh vault, enroll the
-   agents again and import the secrets you need. Old tokens and bindings stay
-   out of the new vault.
+4. Under **Reset complete**, record the path beside **Backup kept at**.
+   Keep the old password for the backup. Reset leaves you without a vault.
+5. Run `ksp setup` again as Keyspout to create a fresh vault. Enroll the
+   agents again and import the secrets you need.
 
 ![Protected Keyspout reset dialog with submit disabled](docs/ui-manual/keyspout/keyspout-18-reset-dialog.png)
 
@@ -751,11 +798,11 @@ starting a Personal workflow. See [the guest testing guide](DEVELOPMENT.md#prote
 |---|---|
 | `scripts/ksp-guest-ui-e2e.sh` | Personal setup, secrets, file review, shares, expiry and reset |
 | `scripts/ksp-guest-import-e2e.sh` | Personal Bitwarden confirmation, first and repeat imports, missing CLI and session errors |
-| `scripts/ksp-guest-protected-sharing-e2e.sh` | Operator and Keyspout enrollment, request decisions, token use, recovery and reset |
+| `scripts/ksp-guest-protected-sharing-e2e.sh` | Operator and Keyspout enrollment, request defaults, decisions, token details, pasted and file imports, recovery and reset |
 
 The import script writes `ui-*.png` files. The manual uses the `personal-bw-`
 prefix for the Bitwarden examples. A separate guest run supplied the Protected
-Bitwarden images and occupied backup example. It used a disposable Keyspout
+Bitwarden images. Those examples show the earlier source layout. It used a disposable Keyspout
 account and a trusted launcher for the lab CLI. See the [verification results](docs/plans/archive/2026-12-24-protected-ux.md#macos-guest-reports).
 
 ### Walkthrough checks
@@ -768,6 +815,7 @@ Use disposable data. Stop if a screenshot contains a real value or a live URL.
 | File import | Preview a path. Change the names in the file and try to import. Verify that Keyspout asks for another review before it writes. |
 | Bitwarden | Cancel the first confirmation. Import once, then repeat. Check that matching passwords count as **unchanged**. |
 | Personal Shares | Inspect a short share as it expires. On an active row, verify the agent and path before you revoke the token. |
-| Protected Operator | Search for a request, filter by state and return from the details. Cancel a run and check that the use count stays the same. |
+| Protected Operator | Start a request from an approved agent. Check the agent, `1h` and `1`. On **Run**, open **More info** and match the request ID and path. Cancel a run and check that the use count stays the same. |
+| Protected paste | Paste two disposable entries. Check that only names appear. Switch sources and verify that the preview clears. |
 | Protected Keyspout | Pin a request and cancel the decision. Verify that it stays pending. Check the request ID again after you confirm a decision. |
-| Recovery | Try a backup at an occupied path. Confirm that the original file and vault remain intact. Use a fresh path for the verified backup. |
+| Recovery | Check that choosing a path alone creates no file. Try a backup at an occupied path. Confirm that the original file and vault remain intact. Use a fresh path for the verified backup. |

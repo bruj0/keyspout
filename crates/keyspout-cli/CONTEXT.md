@@ -13,6 +13,16 @@ terms live in the root [CONTEXT.md](../../CONTEXT.md).
 
 ## Language
 
+**Desktop Session**:
+One role-scoped `ksp ui --desktop ROLE` process. It accepts length-prefixed
+JSON over private pipes. It binds to the account role and ends on pipe closure.
+_Avoid_: desktop HTTP service, desktop token
+_Subsystems_: keyspout-cli
+_Files_: crates/keyspout-cli/src/ui.rs, desktop/macos/Session.m, desktop/macos/Service.m
+_Relates to_: Role UI, UI Invoke, UI Password Channel
+_History_:
+- 2026-12-30 (mac-launchers): Added the optional native apps and their shared transport.
+
 **Recovery Picker**:
 A Keyspout desktop dialog that fills a recovery path. Choosing a path grants no vault access and starts no recovery operation.
 _Avoid_: archive upload

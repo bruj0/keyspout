@@ -1,5 +1,11 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Give one agent a time-limited secret with Keyspout. Choose Personal or Protected mode and follow the CLI and local UI guides."><title>Docs · Keyspout</title><link rel="stylesheet" href="../style.css"><link rel="icon" href="../mark.svg"></head><body><header><nav><a class="brand" href="../index.html"><img src="../mark.svg" alt="">Keyspout</a><a href="../index.html" class="">Overview</a><a href="../docs/index.html" class="active">Docs</a><a href="../readme.html" class="">README</a><a class="btn" href="../docs/index.html#start">Get started →</a></nav></header><main class="layout"><aside><div><input type="search" placeholder="Find a guide     /" aria-label="Find a guide"><div class="filters"><button class="chip active">All</button><button class="chip">Personal</button><button class="chip">Protected</button></div><section><strong>Quickstarts</strong><a href="#start" data-mode="both">Get started</a>
-<a href="#binary" data-mode="both">Install with Homebrew</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Give one agent a time-limited secret with Keyspout. Choose Personal or Protected mode and follow the CLI and local UI guides."><title>Docs · Keyspout</title><link rel="stylesheet" href="../style.css"><link rel="icon" href="../mark.svg"></head><body><header><nav><a class="brand" href="../index.html"><img src="../mark.svg" alt="">Keyspout</a><a href="../index.html" class="">Overview</a><a href="../docs/index.html" class="active">Docs</a><a href="../readme.html" class="">README</a><a class="btn" href="../docs/index.html#start">Get started →</a></nav></header><main class="layout"><aside><div><input type="search" placeholder="Find a guide     /" aria-label="Find a guide"><div class="filters"><button class="chip active">All</button><button class="chip">Personal</button><button class="chip">Protected</button></div><section><strong>Mac desktop</strong><a href="#desktop" data-mode="protected">Operator & Vault</a>
+<a href="#desktop-setup" data-mode="protected">Install both apps</a>
+<a href="#desktop-enroll" data-mode="protected">Enroll an agent</a>
+<a href="#desktop-request" data-mode="protected">Request and approve</a>
+<a href="#desktop-run" data-mode="protected">Run a command</a>
+<a href="#desktop-vault" data-mode="protected">Manage the vault</a>
+</section><section><strong>Quickstarts</strong><a href="#start" data-mode="both">Get started</a>
+<a href="#binary" data-mode="both">Install the CLI</a>
 <a href="#install" data-mode="personal">Personal · CLI</a>
 <a href="#personal-ui" data-mode="personal">Personal · UI</a>
 <a href="#protected-cli" data-mode="protected">Protected · CLI</a>
@@ -36,22 +42,110 @@
 <section class="mode"><img src="../manual/personal/personal-import-source.png" alt=""><div><small>One account</small><h2>Personal</h2><p>You and your agents share an account. Start here to try Keyspout with a test secret.</p><div class="choices"><a href="#install">CLI quickstart →</a><a href="#personal-ui">UI quickstart →</a></div></div></section>
 <section class="mode"><img src="screens/keyspout-06-review-detail.png" alt=""><div><small>Two accounts</small><h2>Protected</h2><p>The Operator requests a secret. The Keyspout account reviews each request and decides what to share.</p><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div></div></section>
 </div>
-<p class="hint">First time here? <a href="#binary">Install with Homebrew →</a></p>
+<a href="#desktop" class="macEntry"><img src="../desktop/Operator.png" alt=""><img src="../desktop/Vault.png" alt=""><span><strong>Operator and Vault for macOS</strong><br>Use Protected mode on a single desktop.</span><b>→</b></a><p class="hint">First time here? <a href="#binary">Install with Homebrew →</a></p>
 <h2>Already set up?</h2><p><a href="#before">Open your local UI →</a> &nbsp; · &nbsp; <a href="#operator-cli">Operator CLI →</a> &nbsp; · &nbsp; <a href="#keyspout-cli">Keyspout CLI →</a></p>
+</section>
+<section id="desktop" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Operator and Vault</h1>
+
+<p class="lead">Both apps open on the same Mac desktop. Your agent runs under your Operator account. A separate account named <code>keyspout</code> runs the vault service, so the agent can’t open the vault directly.</p>
+<div class="deskNote"><strong>macOS 14+ · Apple Silicon and Intel</strong><br>One installer includes both apps, the background service and <code>ksp</code>. <a href="#desktop-setup">Choose a DMG or Homebrew →</a></div>
+<a href="../desktop/desktop.png"><img src="../desktop/desktop.png" alt="Operator and Vault open together with one active Mac login"></a>
+<div class="deskPair"><a href="#desktop-request"><img src="../desktop/Operator.png" alt=""><span><strong>Operator →</strong>Request access and run a command.</span></a><a href="#desktop-vault"><img src="../desktop/Vault.png" alt=""><span><strong>Vault →</strong>Manage secrets and approve requests.</span></a></div>
+<h2>How the accounts work</h2>
+<p>Only the Operator signs in to the desktop. Opening Vault starts a service under <code>keyspout</code>. Enter the vault password in the native prompt. The vault owner can approve access from this window without switching users.</p>
+<p>Both windows share your display and keyboard. Unlock Vault only on a trusted desktop. Keep agents away from Accessibility, Input Monitoring and Screen Recording permissions.</p>
+<h2>Your first request</h2>
+<ol><li><a href="#desktop-enroll">Enroll an agent</a> and compare both fingerprints.</li><li><a href="#desktop-request">Sign a request</a> for one secret and review it in Vault.</li><li><a href="#desktop-run">Fetch the token</a> and run a command in Operator.</li></ol>
+
+</section>
+<section id="desktop-setup" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Install Operator and Vault</h1>
+<p class="lead">Choose one method. Both use the same universal package on macOS 14 or later and install both apps, the vault service and <code>ksp</code>.</p>
+<div class="deskNote"><strong>Unnotarized beta · 2.0.0-beta.2</strong><br>Apple has not checked this build. Verify the download before opening the package. If macOS blocks it, review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a>. Keep Gatekeeper enabled.</div>
+<p>On a fresh Mac, sign in as the person who will run Operator. Have an administrator available. Keep your v1 vault separate. If the CLI formula is linked, run <code>brew unlink ksp</code> first. Setup refuses a different binary or a writable CLI directory.</p>
+<h2 id="dmg">Download the disk image</h2>
+<p><a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg" download><strong>Download Keyspout for Mac ↓</strong></a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg.sha256">SHA-256</a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify provenance</a></p>
+<p>Save both files in Downloads. This command checks the file against the checksum. For source verification, compare the attestation with the release commit.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>cd ~/Downloads
+shasum -a 256 -c Keyspout-2.0.0-beta.2-universal.dmg.sha256</pre></div>
+<p>Expect <strong>OK</strong>. Open the DMG, double-click <strong>Keyspout.pkg</strong> and follow Installer. Eject the disk image once installation completes.</p>
+<h2 id="desktop-brew">Install with Homebrew</h2>
+<p>Already use Homebrew? Run this instead of opening the disk image by hand. The cask verifies the checksum and runs the same package.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>brew install --cask bruj0/tap/keyspout</pre></div>
+<p>If Homebrew asks you to trust the tap, review the <a href="https://github.com/bruj0/homebrew-tap/blob/main/Casks/keyspout.rb">cask</a> before you confirm. For just the command line, use <a href="#binary">the CLI formula</a>.</p>
+<h2>Finish setup in Terminal</h2>
+<p>Use the Terminal window opened by Installer. If it didn’t open, run the following command once from the Operator account.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>/Library/KeyspoutSetup/Setup.command</pre></div>
+<ol><li>Approve administrator access. The active login becomes Operator.</li><li>If <code>keyspout</code> is missing, type <code>y</code> to create this standard Mac account or <code>n</code> to stop. If it exists, setup checks the account and its vault binding.</li><li>For a new vault, enter a unique vault password twice at the hidden prompts. Keep it separate from the Mac password. An existing matching vault stays intact.</li><li>Wait for setup to finish, then check the version. A fresh install should report <code>ksp 2.0.0-beta.2</code>.</li></ol>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>/usr/local/bin/ksp --version</pre></div>
+<h2>Open both windows</h2>
+<p>In Applications, select <strong>Keyspout Operator</strong> (paper plane) and <strong>Keyspout Vault</strong> (lock). Either order works. Control-click each Dock icon and select <strong>Options → Keep in Dock</strong>.</p>
+<a href="../desktop/locked.png"><img src="../desktop/locked.png" alt="Vault before unlock"></a>
+<p>Click <strong>Unlock</strong> in Vault and enter the vault password. Check <strong>Overview → Read status</strong>. Compare the account names and vault ID with Operator. Stop if they differ.</p>
+<h2>Remove the apps</h2><p>Quit both apps first. For the cask, run <code>brew uninstall --cask bruj0/tap/keyspout</code>. For a direct install, run the removal helper below. It archives the apps and stops the vault service. It keeps the vault, CLI and <code>keyspout</code> account.</p><div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>sudo /Library/KeyspoutSetup/remove.sh</pre></div><p>Back up your vault before an upgrade. If a previous package or different CLI blocks setup, stop and inspect the old installation before changing it.</p>
+<div class="next"><a href="#desktop">Desktop overview</a><a href="#desktop-enroll">Enroll an agent →</a></div>
+
+</section>
+<section id="desktop-enroll" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Enroll an agent</h1>
+
+<p class="lead">Enrollment lets an agent sign requests. The vault owner still decides each share.</p>
+<h2>In Operator</h2><p>Open <strong>Agents</strong>, enter a name such as <code>builder</code> and click <strong>Enroll agent</strong>. Confirm and select its row to see the recipient and request fingerprints.</p>
+<a href="../desktop/operator-agents.png"><img src="../desktop/operator-agents.png" alt="Operator shows the two enrollment fingerprints"></a>
+<h2>In Vault</h2><p>Open <strong>Agents → Pending</strong>. Refresh and select the agent. Compare every character of both fingerprints over a trusted channel. Stop if either differs, even when the names match.</p>
+<a href="../desktop/agents.png"><img src="../desktop/agents.png" alt="Vault displays a pending agent and fingerprint comparison"></a>
+<p>Check the comparison box, select <strong>Review enrollment</strong> and choose <strong>Approve enrollment</strong>. Confirm with the vault password. In Operator, select <strong>Refresh enrollment status</strong>.</p>
+<div class="next"><a href="#desktop">Desktop overview</a><a href="#desktop-request">Request a secret →</a></div>
+
+</section>
+<section id="desktop-request" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Request and approve access</h1>
+
+<p class="lead">Use one enrolled agent and a test secret. The request starts in Operator. The owner checks its limits in Vault.</p>
+<h2>Sign in Operator</h2>
+<p>Under <strong>Agents</strong>, select <strong>New signed request</strong>. Choose the secret’s public name. Confirm the agent, duration and use count, then select <strong>Sign request</strong>. The default is one use within an hour.</p>
+<a href="../desktop/request.png"><img src="../desktop/request.png" alt="Operator signing a one-use request for an hour"></a>
+<h2>Review in Vault</h2><p>Open <strong>Requests → List requests</strong> and choose <strong>Review</strong>. Match the full ID, agent and secret version. Check the use count and expiry.</p>
+<a href="../desktop/review.png"><img src="../desktop/review.png" alt="Vault shows the request details before confirmation"></a>
+<p>Choose <strong>Approve and issue token</strong> or <strong>Deny request</strong>. Read the confirmation and authorize it with the vault password. Cancel leaves the request pending.</p>
+<h2>Return to Operator</h2><p>In <strong>Requests</strong>, select the request and click <strong>Refresh status</strong>. If approved, choose <strong>Fetch approved token</strong>. Fetching keeps the use count intact.</p>
+<div class="next"><a href="#desktop">Desktop overview</a><a href="#desktop-run">Run a command →</a></div>
+
+</section>
+<section id="desktop-run" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Run a command</h1>
+
+<p class="lead">The command runs under your Operator login. It receives the approved secret through its environment.</p>
+<p>Click <strong>Run fetched token</strong>. Match the name, agent and request ID. Use an absolute executable path because apps opened from Finder may have a different PATH.</p>
+<a href="../desktop/token.png"><img src="../desktop/token.png" alt="Operator reviews the selected token and command arguments"></a>
+<p>For a disposable test, enter <code>/usr/bin/true</code> without arguments. Click <strong>Review and run</strong>, then <strong>Run command</strong>. Even this test can consume the last use.</p>
+<a href="../desktop/run.png"><img src="../desktop/run.png" alt="Operator reports successful completion with command output hidden"></a>
+<p>Expect exit code 0. Keep output hidden during screen sharing. If the token expires or runs out of uses, sign a new request. An approved command can copy the secret.</p>
+<div class="next"><a href="#desktop">Desktop overview</a><a href="#desktop-vault">Manage the vault →</a></div>
+
+</section>
+<section id="desktop-vault" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Manage the vault</h1>
+
+<p class="lead">The vault owner stores secrets and controls approvals in Keyspout Vault. Operator sees the public names, so keep confidential information out of names.</p>
+<h2>Store a test secret</h2><p>Unlock Vault and open <strong>Secrets → New secret</strong>. Enter a public name, choose <strong>Create secret</strong> and enter the value in the secure prompt. Confirm with the vault password when asked.</p>
+<a href="../desktop/secrets.png"><img src="../desktop/secrets.png" alt="Vault shows the public names, versions and actions for stored secrets"></a>
+<h2>Import and recover</h2><p>Use <strong>Import</strong> to preview names from a local .env file or Bitwarden. Check the names before you confirm. Bitwarden needs a trusted <code>bw</code> CLI and an unlocked session under <code>keyspout</code>.</p>
+<a href="../desktop/import.png"><img src="../desktop/import.png" alt="Vault previews the names before import"></a>
+<p>Open <strong>Recovery</strong> to create an encrypted backup. A restore stages a new copy. Use the CLI to switch to it. Review paths before you confirm.</p>
+<a href="../desktop/recovery.png"><img src="../desktop/recovery.png" alt="Vault recovery options for backup and restore"></a>
+<h2>End the session</h2><p>Select <strong>Lock</strong> or close the Vault window. After a disconnect, refresh the list before repeating a change. Check the last result in <strong>Maintenance</strong>.</p>
+<div class="next"><a href="#desktop">Desktop overview</a><a href="#desktop-request">Review a request →</a></div>
+
 </section>
 <section class="guide" id="binary" hidden>
 <small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small>
-<h1>Install with Homebrew</h1>
+<h1>Install the CLI with Homebrew</h1>
 <p class="lead">Install the same <code>ksp</code> command on Apple Silicon and Intel Macs. Homebrew selects the archive for your Mac.</p>
-<blockquote>The tap installs <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1">2.0.0-beta.1</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
-<h2>Install once per Mac</h2>
-<p>Use a fresh Mac for your first test. For Protected mode, run Homebrew from a separate administrator account. Both the Operator and the vault owner need to run the same copy of <code>ksp</code>. Neither account should be able to replace it.</p>
+<blockquote>The tap installs <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.2">2.0.0-beta.2</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
+<p>For both apps and the CLI, <a href="#desktop-setup">install with the cask or DMG →</a>. Choose one installation method.</p><h2>Install once per Mac</h2>
+<p>Use a fresh Mac for your first test. For CLI-only Protected mode, run Homebrew from a separate administrator account. Both the Operator and the vault owner need to run the same copy of <code>ksp</code>. Neither account should be able to replace it.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>brew install bruj0/tap/ksp
 command -v ksp
 ksp --version</pre></div>
-<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. Expect <code>ksp 2.0.0-beta.1</code>. If you see v1, stop before setup.</p>
+<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. Expect <code>ksp 2.0.0-beta.2</code>. If you see v1, stop before setup.</p>
 <p>On a fresh Apple Silicon Mac, we installed the beta from the public tap and checked the installed binary against the signed archive. The macOS binaries lack Apple Developer ID signing and notarization. See the <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">verification instructions</a> before you install.</p>
-<h2>Configure your account</h2><p>Sign in as the vault owner. Run <code>ksp install</code> in the guide for your mode.</p>
+<h2>Configure your account</h2><p>Sign in as the vault owner. The installer already set up Protected mode. Continue in Operator and Vault.</p>
 <div class="choices"><a href="#install">Personal CLI →</a><a href="#protected-cli">Protected CLI →</a><a href="#start">Compare modes →</a></div>
 </section>
 <section class="guide" id="setup" hidden><small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small><h1>ksp setup</h1>
@@ -109,7 +203,8 @@ ksp --version</pre></div>
 <h2>Try Protected mode</h2><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div>
 </section>
 <section class="guide" id="protected-cli" hidden><small id="accounts">Docs &nbsp; / &nbsp; <b>Protected</b></small><h1>Protected CLI quickstart</h1>
-<p><a href="#binary">Install with Homebrew</a> once. Use two standard macOS accounts. The vault belongs to <code>keyspout</code>. Replace <code>myuser</code> with the Operator’s short account name. Both must use the same system binary, which neither can modify. Sign in to each account separately.</p>
+<p><a href="#binary">Install the CLI</a> once. Use two standard macOS accounts. The vault belongs to <code>keyspout</code>. Replace <code>myuser</code> with the Operator’s short account name. Both must use the same system binary, which neither can modify. Sign in to each account separately.</p>
+<p>Prefer both windows on the same Mac desktop? <a href="#desktop">See Operator and Vault →</a></p>
 <h2><b>1</b>Set up both accounts</h2><p>Sign in as <strong>keyspout</strong>. Check the binary path, then run the installer. It saves the Operator name and sets up the vault if needed.</p>
 <div class="block"><div class="bar">Keyspout<button>Copy</button></div><pre>command -v ksp
 ksp install --operator myuser</pre></div>
@@ -145,7 +240,8 @@ ksp share catalog</pre></div>
 <h2>More terminal workflows</h2><a href="#operator-cli">Operator CLI →</a> &nbsp; <a href="#keyspout-cli">Keyspout CLI →</a>
 </section>
 <section class="guide" id="protected" hidden><small>Docs &nbsp; / &nbsp; <b>Protected</b></small><h1>Protected UI quickstart</h1>
-<p>First, <a href="#accounts">configure both accounts in the terminal</a>. Once setup is complete, run the following command separately in each account. Keep each printed link private.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp ui</pre></div>
+<p>First, <a href="#accounts">configure both accounts in the terminal</a>. Once setup is complete, run the following command separately in each account. Keep each printed link private.</p>
+<p>Prefer both windows on the same Mac desktop? <a href="#desktop">See Operator and Vault →</a></p><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp ui</pre></div>
 
 <p>As Keyspout, unlock the vault and <a href="#34-secrets-list-reveal-store-a-version-and-remove">store a disposable API_KEY</a>. As Operator, use <code>build</code> as the agent. Match the request ID across both accounts.</p>
 <div class="table"><table>
@@ -1005,4 +1101,4 @@ required attendance for Protected approval, and the cached-password rule.</li>
 <p><a href="../manual/keyspout/keyspout-42-team.png"><img loading="lazy" src="../manual/keyspout/keyspout-42-team.png" alt="Protected Keyspout team refusal" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#start">Get started →</a></div></section>
-</article></main><footer><span>Keyspout · v2.0.0-beta.1</span><a href="../docs/index.html">Documentation</a><a href="../readme.html">README</a><a href="../index.html">Overview ↑</a></footer><script src="../site.js"></script></body></html>
+</article></main><footer><span>Keyspout · v2.0.0-beta.2</span><a href="../docs/index.html">Documentation</a><a href="../readme.html">README</a><a href="../index.html">Overview ↑</a></footer><script src="../site.js"></script></body></html>

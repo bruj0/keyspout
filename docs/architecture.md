@@ -1,7 +1,5 @@
 # Keyspout architecture
 
-[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Guide](https://bruj0.net/keyspout/docs/#start)
-
 What a new developer needs to understand the product as built. Decision
 rationale lives in the ADRs under `docs/adr/`; this file describes the code
 that exists and the gaps it has.
@@ -447,3 +445,17 @@ wins.
 | proof | `sweeper/proof.json`, an admitted interval's evidence |
 | scope | `personal` today; a team name later |
 | team | not in this release |
+
+
+## Optional macOS desktop apps
+
+[Keyspout Operator and Vault](../desktop/macos/README.md) run on the same
+console. Operator starts a local role process. Vault authenticates the
+on-demand XPC helper, which macOS runs as `keyspout`. Both reuse the Rust role
+dispatcher over private pipes. The helper validates the console UID and audit
+session. The client sends an empty greeting before relying on peer
+authentication. The install pins locally signed executables under administrator
+control. See [the launchers plan](plans/2026-12-30-macos-launchers.md) for the
+shared-desktop trust assumption and test findings.
+
+See the [desktop implementation guide](desktop-architecture.md) for role routing, account checks and native controls.

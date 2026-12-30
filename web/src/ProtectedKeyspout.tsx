@@ -29,7 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ApiError, api, asArray, errorMessage, fmtTime, invoke, type Answer } from "./api";
+import { ApiError, desktop, api, asArray, errorMessage, fmtTime, invoke, type Answer } from "./api";
 
 type View = "overview" | "requests" | "agents" | "secrets" | "import" | "recovery" | "maintenance";
 
@@ -590,12 +590,12 @@ export function ProtectedKeyspoutApp(): ReactElement {
     const needs = commandNeedsPassword(args);
     let password: string | undefined;
     if (needs && !cacheValid) {
-      if (!actionPassword) {
+      if (!desktop && !actionPassword) {
         document.getElementById("action-password")?.focus();
         showError(key, "Enter the vault password for this action. Caching is off or the cache expired.");
         return null;
       }
-      password = actionPassword;
+      password = desktop ? "native" : actionPassword;
       // Consume the field before starting I/O so another click cannot reuse it.
       setActionPassword("");
     }
@@ -700,6 +700,17 @@ export function ProtectedKeyspoutApp(): ReactElement {
     setAgentRead("");
     clearOutcome("agents-out");
   }
+
+  useEffect(() => {
+    if (!desktop) return;
+    const disconnect = () => {
+      clearWorkspace();
+      setSession(null);
+      setSessionError("Vault disconnected. Check your last operation before reopening.");
+    };
+    window.addEventListener("keyspout-disconnected",disconnect);
+    return () => window.removeEventListener("keyspout-disconnected",disconnect);
+  }, []);
 
   async function doUnlock(): Promise<void> {
     const navigation = listGeneration.current;
@@ -946,6 +957,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
       showOutcome("secrets-out", ans);
       return;
     }
+    if (desktop && ans.document?.["shown"] === true) return;
     const value =
       typeof ans.document?.["value"] === "string" ? ans.document["value"] : ans.stdout;
     if (!value) {
@@ -1063,7 +1075,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
       if (!ans || epoch !== importEpoch.current) return;
       if (ans.ok) {
         const names = asArray<string>(ans.document?.["names"]);
-        setImportPreview({ source: typeof file === "string" ? "pasted text" : file.name, names, text });
+        setImportPreview({ source: desktop ? (text === "choose" ? "selected file" : "clipboard") : typeof file === "string" ? "pasted text" : file.name, names, text });
       }
       if (!ans.ok) showOutcome("import-out", ans);
     } catch {
@@ -1142,7 +1154,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
     try {
       const ans = await invokeProtected("recovery-out", ["restore", archive, "--into", into]);
       if (!ans) {
-        setRecoveryError(actionPassword ? "The restore was refused." : "Enter the vault password for this restore.");
+        setRecoveryError((desktop || actionPassword) ? "The restore was refused." : "Enter the vault password for this restore.");
         return;
       }
       if (!ans.ok) {
@@ -1174,7 +1186,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
     try {
       const ans = await invokeProtected("recovery-out", ["migrate", "--from", from, "--into", into]);
       if (!ans) {
-        setRecoveryError(actionPassword ? "The migration was refused." : "Enter the vault password for this migration.");
+        setRecoveryError((desktop || actionPassword) ? "The migration was refused." : "Enter the vault password for this migration.");
         return;
       }
       if (!ans.ok) {
@@ -1204,7 +1216,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
     try {
       const ans = await invokeProtected("recovery-out", ["setup", "--reset", "--confirm", "reset"]);
       if (!ans) {
-        setResetError(actionPassword ? "The reset was refused." : "Enter the vault password for this reset.");
+        setResetError((desktop || actionPassword) ? "The reset was refused." : "Enter the vault password for this reset.");
         return;
       }
       if (!ans.ok) {
@@ -1276,8 +1288,9 @@ export function ProtectedKeyspoutApp(): ReactElement {
           <CardHeader>
             <CardTitle>Reset complete</CardTitle>
             <CardDescription>
-              The reset backup was written and verified before the old store was removed. Run
-              `ksp setup` again as the Keyspout app to create a fresh vault.
+              The reset backup was verified before the old store was removed. {desktop ?
+                "Quit both windows. Run the administrator configuration step to create a fresh vault, then reopen both apps." :
+                "Run ksp setup as the Keyspout account to create a fresh vault."}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2 text-sm">
@@ -1315,10 +1328,10 @@ export function ProtectedKeyspoutApp(): ReactElement {
             }}>
             <Lock className="mx-auto size-11 rounded-xl bg-primary p-2 text-primary-foreground" />
             <h1 className="text-center font-semibold">Unlock Keyspout</h1>
-            <label className="grid gap-2">Vault password
+            {desktop ? <p className="text-sm text-muted-foreground">Continue to the macOS password prompt.</p> : <label className="grid gap-2">Vault password
               <Input id="unlock-pw" data-testid="unlock-pw" type="password" autoComplete="current-password"
                 autoFocus required value={unlockPw} onChange={event => setUnlockPw(event.target.value)} />
-            </label>
+            </label>}
             <Button type="submit" id="unlock-go" data-testid="unlock-go" disabled={busy.unlock}>
               {busy.unlock ? "Unlocking…" : "Unlock"}
             </Button>
@@ -1432,7 +1445,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
           </div>
 
           <div className="grid gap-4 p-4 sm:p-6">
-            {verifiedOnce && !cacheValid && ["secrets", "import", "maintenance", "recovery", "requests"].includes(view) && (
+            {!desktop && verifiedOnce && !cacheValid && ["secrets", "import", "maintenance", "recovery", "requests"].includes(view) && (
               <label className="grid gap-2 text-sm">Vault password for this action (caching off)
                 <Input id="action-password" data-testid="action-password" type="password"
                   autoComplete="off" value={actionPassword} onChange={event => setActionPassword(event.target.value)} />
@@ -1883,7 +1896,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
                   </div>
                   {secretStale && <p role="status" className="next-action">
                     {secretListRead ? "The list needs a refresh. Read the current versions before editing." :
-                      cacheValid ? "Reading names and versions…" : "Enter the password above and refresh to list names. Each action needs its own password."}
+                      cacheValid ? "Reading names and versions…" : desktop ? "Refresh and enter your password in the macOS prompt to list names." : "Enter the password above and refresh to list names. Each action needs its own password."}
                   </p>}
                   {!secretStale && !visibleSecrets.length && <p role="status">{secretQuery ?
                     "No names match this filter." : "No secrets yet. Create a secret or import a file."}</p>}
@@ -1966,7 +1979,12 @@ export function ProtectedKeyspoutApp(): ReactElement {
                             if (source !== option) { clearImport(); setSource(option); }
                           }}>{option}</Button>)}
                     </div>
-                    {source === "Upload file" && (
+                    {desktop && (source === "Upload file" || source === "Paste .env") && (
+                      <Button variant="outline" onClick={() => void previewImportFile(source === "Upload file" ? "choose" : "paste")}>
+                        {source === "Upload file" ? "Choose .env file…" : "Preview .env from clipboard…"}
+                      </Button>
+                    )}
+                    {!desktop && source === "Upload file" && (
                       <div className="grid justify-items-center gap-3 rounded-lg border border-dashed bg-background/40 p-6 text-sm"
                         onDragOver={event => event.preventDefault()}
                         onDrop={event => {
@@ -1987,7 +2005,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
                           }} />
                       </div>
                     )}
-                    {source === "Paste .env" && (
+                    {!desktop && source === "Paste .env" && (
                       <label className="grid gap-2 text-sm">
                         Paste one NAME=value pair per line. Only names appear in the preview.
                         <Textarea id="import-paste" autoComplete="off" spellCheck={false} value=""
@@ -2200,7 +2218,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
                   <CardContent className="grid gap-2 text-sm text-muted-foreground">
                     <p>Deletion and revocation are best effort, never an erasure guarantee.</p>
                     <p>Protected approval requires attendance and an explicit decision.</p>
-                    <p>The cached password lives only in service memory and clears on Lock or expiry.</p>
+                    <p>The password cache clears on Lock or expiry. {desktop && "Vault asks again before changes, approvals and reveals."}</p>
                   </CardContent>
                 </Card>
               </>
@@ -2223,11 +2241,11 @@ export function ProtectedKeyspoutApp(): ReactElement {
             <Input data-testid="secret-name" autoComplete="off" value={secretName}
               onChange={event => setSecretName(event.target.value)} />
           </label>}
-          <label>New value
+          {desktop ? <p>Enter the new value in the secure macOS prompt after saving.</p> : <label>New value
             <Input data-testid="secret-value" type="password" autoComplete="new-password" value={secretValue}
               onChange={event => setSecretValue(event.target.value)} />
-          </label>
-          {!cacheValid && <label>Vault password for this action
+          </label>}
+          {!desktop && !cacheValid && <label>Vault password for this action
             <Input type="password" autoComplete="off" value={actionPassword} onChange={event => setActionPassword(event.target.value)} />
           </label>}
           {editSecret === "new" && secrets.some(row => row.name === secretName.trim()) &&
@@ -2235,7 +2253,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
           <OutcomeBox id="secret-editor-out" outcome={outcomes["secrets-out"] ?? null} />
           <DialogFooter>
             <Button variant="outline" disabled={managing} onClick={() => {setEditSecret(null); setSecretValue("");}}>Cancel</Button>
-            <Button data-testid="secret-set-go" disabled={managing || !secretValue || !secretName.trim() ||
+            <Button data-testid="secret-set-go" disabled={managing || (!desktop && !secretValue) || !secretName.trim() ||
               (editSecret === "new" && secrets.some(row => row.name === secretName.trim()))}
               onClick={async () => {
                 setManaging(true);
@@ -2260,7 +2278,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
             <label>Type the exact secret name to delete every version
               <Input autoComplete="off" data-testid="secret-delete-name" value={deleteName} onChange={event => setDeleteName(event.target.value)} />
             </label>
-            {!cacheValid && <label>Vault password for this action
+            {!desktop && !cacheValid && <label>Vault password for this action
               <Input type="password" autoComplete="off" value={actionPassword} onChange={event => setActionPassword(event.target.value)} />
             </label>}
           </>}
@@ -2298,7 +2316,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
           {reviewDoc && (
             <div className="grid gap-3 text-sm">
               <ReviewSummary doc={reviewDoc} />
-              {!cacheValid && (
+              {!desktop && !cacheValid && (
                 <label className="grid gap-1 text-xs text-muted-foreground">
                   Vault password (not cached; used once for this decision)
                   <Input
@@ -2393,7 +2411,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
               <p className="text-xs text-muted-foreground">
                 The destination must be a fresh directory. The source and any live installation stay untouched.
               </p>
-              {!cacheValid && (
+              {!desktop && !cacheValid && (
                 <label className="grid gap-1 text-xs text-muted-foreground">
                   Vault password (not cached; used once for this recovery step)
                   <Input
@@ -2472,7 +2490,7 @@ export function ProtectedKeyspoutApp(): ReactElement {
                 onChange={(event) => setResetPhrase(event.target.value)}
               />
             </label>
-            {!cacheValid && (
+            {!desktop && !cacheValid && (
               <label className="grid gap-1 text-xs text-muted-foreground">
                 Vault password (not cached; used once for this reset)
                 <Input

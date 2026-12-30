@@ -1,3 +1,4 @@
+import { desktop } from "./api";
 import { useRef, useState } from "react";
 import type { Answer } from "./api";
 import { Button } from "@/components/ui/button";
@@ -42,8 +43,8 @@ export function BitwardenImport({ protectedVault, busy, prepare, submit, viewSec
         <Button id="import-again-bw" variant="outline" onClick={() => {setResult(null); prepare();}}>Import another</Button>
       </div>
     </div> : <>
-      <p>{protectedVault ? "Use a verified bw executable that the Operator cannot modify. Unlock Bitwarden as the Keyspout account." :
-        "Install the Bitwarden CLI on your PATH. Unlock Bitwarden in your terminal. Keep the output of bw unlock --raw private."} Start ksp ui with BW_SESSION in its environment. Keep the session in your terminal.</p>
+      <p>{desktop && protectedVault ? "Unlock the trusted bw CLI for the keyspout account. Enter its session in the secure macOS prompt when importing." : <>{protectedVault ? "Use a verified bw executable that the Operator cannot modify. Unlock Bitwarden as the Keyspout account." :
+        "Install the Bitwarden CLI on your PATH. Unlock Bitwarden in your terminal. Keep the output of bw unlock --raw private."} Start ksp ui with BW_SESSION in its environment. Keep the session in your terminal.</>}</p>
       {failed && <p role="alert">Check Secrets for partial writes before retrying. Check the CLI and unlock the session before restarting the UI.</p>}
       <Button className="justify-self-start" id="import-bw-go" data-testid="import-bw-go" disabled={busy}
         onClick={() => {prepare(); setFailed(false); dialog.current?.showModal();}}>

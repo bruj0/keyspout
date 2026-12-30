@@ -1,0 +1,69 @@
+name: Build Mac desktop
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  disk:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.tag }}
+      MACOSX_DEPLOYMENT_TARGET: "14.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Require a consistent desktop, CLI and release version
+        run: |
+          set -euo pipefail
+          version=$(awk -F'"' '/^version = "/ {print $2; exit}' Cargo.toml)
+          test "v$version" = "$TAG"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then test "$GITHUB_REF_NAME" = "$TAG"; fi
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo fetch --locked
+          npm ci --prefix web --no-audit --no-fund --ignore-scripts
+      - name: Build the universal installer without Apple notarization
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/desktop"
+          bash desktop/macos/dmg.sh "$RUNNER_TEMP/desktop"
+          test -f "$RUNNER_TEMP/desktop/Keyspout-${TAG#v}-universal.dmg"
+          bash desktop/macos/verify-image.sh "$RUNNER_TEMP/desktop/Keyspout-${TAG#v}-universal.dmg"
+          python3 .github/desktop_cask.py "$RUNNER_TEMP/desktop/Keyspout-${TAG#v}-universal.dmg" > "$RUNNER_TEMP/keyspout.rb"
+          ruby -c "$RUNNER_TEMP/keyspout.rb"
+          echo "Unnotarized preview. Verify GitHub provenance before opening the package." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload desktop image and digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: artifacts-desktop
+          path: ${{ runner.temp }}/desktop/*
+          if-no-files-found: error
+          compression-level: 0
+      - name: Stage the tap change for candidate review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: review-desktop-cask
+          path: ${{ runner.temp }}/keyspout.rb
+          if-no-files-found: error
+  sign:
+    needs: disk
+    if: "!github.event.repository.private"
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/attest.yml
+    with:
+      artifact-pattern: artifacts-desktop
+      subject-path: target/distrib/Keyspout-*-universal.dmg
+      subject-name: macOS desktop

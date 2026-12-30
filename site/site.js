@@ -89,3 +89,20 @@ if(input){
     setTimeout(()=>btn.textContent='Copy',2000);
   });
 }
+
+// Keep the full-size link and accessible description in sync with the selected capture.
+const desktopViews = document.querySelectorAll('[data-photo]');
+const descriptions = {
+  desktop: 'Keyspout Operator in front of Keyspout Vault on the same Mac desktop',
+  request: 'Operator signs a request for one use within an hour',
+  review: 'Vault asks the owner to confirm a request before issuing a token'
+};
+for (const view of desktopViews) {
+  view.onclick = () => {
+    const link = document.querySelector('.macZoom');
+    const capture = link.querySelector('img');
+    for (const choice of desktopViews) choice.setAttribute('aria-pressed', String(choice === view));
+    link.href = capture.src = 'desktop/' + view.dataset.photo + '.png';
+    capture.alt = descriptions[view.dataset.photo];
+  };
+}

@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use crate::ops::KspError;
 
 mod imp;
+pub use imp::desktop_staging;
 
 /// An OS account looked up from the system account record, never from an
 /// environment override.

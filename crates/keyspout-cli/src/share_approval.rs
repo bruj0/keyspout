@@ -286,19 +286,32 @@ fn verify_request_and_enrollment(
     agent: &str,
     request_id: &str,
 ) -> Result<SignedShareRequest, KspError> {
-    let bytes = exchange.read_request_file(agent, &format!("{request_id}.json"))?;
-    let signed = parse_request_file(&bytes, request_id, agent)?;
-    let enrollment = store.read_agent_enrollment(agent)?.ok_or_else(|| {
+    enrolled_request(store, exchange, agent, request_id)?.ok_or_else(|| {
         KspError::Usage(format!(
             "agent '{agent}' is not enrolled; run `ksp agent approve {agent}` as the Keyspout app first"
         ))
-    })?;
+    })
+}
+
+/// Removed agents leave files in the exchange. Only a current enrollment can
+/// contribute to the queue. Malformed files for enrolled agents still fail closed.
+fn enrolled_request(
+    store: &Store,
+    exchange: &Exchange,
+    agent: &str,
+    request_id: &str,
+) -> Result<Option<SignedShareRequest>, KspError> {
+    let Some(enrollment) = store.read_agent_enrollment(agent)? else {
+        return Ok(None);
+    };
+    let bytes = exchange.read_request_file(agent, &format!("{request_id}.json"))?;
+    let signed = parse_request_file(&bytes, request_id, agent)?;
     enrollment_matches_request(&enrollment, &signed.request).map_err(|e| {
         KspError::Usage(format!(
             "the request does not match the enrolled agent keys: {e}"
         ))
     })?;
-    Ok(signed)
+    Ok(Some(signed))
 }
 
 /// Keyspout: list pending requests from the Operator request tree.
@@ -314,7 +327,9 @@ pub fn list_requests(discovery: &protected::Discovery, json: bool) -> Result<i32
     let now_secs = now();
     let mut pending = Vec::new();
     for (agent, request_id) in entries {
-        let signed = verify_request_and_enrollment(&store, &exchange, &agent, &request_id)?;
+        let Some(signed) = enrolled_request(&store, &exchange, &agent, &request_id)? else {
+            continue;
+        };
         let request = &signed.request;
         if now_secs >= request.expires_at {
             continue;

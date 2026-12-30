@@ -131,6 +131,15 @@ preference. The page has no vault unlock, review, recovery or reset control.
 | Selection carried | share, inspect, run or revoke | the selected token path populates the next control and survives the view change. |
 | Reveal cleared | Hide, blur, Escape, navigation, Lock | `#reveal` is hidden and its value text is empty. |
 
+## macOS desktop apps
+
+The two signed bundles load the Protected pages and fixed assets in a transient
+WebKit data store. `web/src/api.ts` uses the native message handler only for its
+local file origin. Vault accepts password and new secret entry through native
+controls, shows revealed values outside the DOM and keeps uploaded or clipboard
+bytes in the native app until confirmation. Browser pages keep their existing
+HTTP transport and selectors.
+
 ## Data Flow
 
 The page reads the session token from its URL query (`?t=`) and sends it as

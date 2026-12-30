@@ -334,3 +334,11 @@ mod selected {
 }
 
 pub use selected::platform;
+
+/// Only include a shared destination on systems whose installer provisions it.
+pub fn desktop_staging() -> Option<&'static Path> {
+    #[cfg(target_os = "macos")]
+    return Some(Path::new("/Users/Shared/Keyspout Recovery"));
+    #[cfg(not(target_os = "macos"))]
+    None
+}

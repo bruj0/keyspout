@@ -65,6 +65,11 @@ jobs:
           mapfile -t files < <(compgen -G "$SUBJECT_PATH")
           echo "Checking ${#files[@]} files for $SUBJECT_NAME"
           case "$SUBJECT_NAME" in
+            "macOS desktop")
+              test "${#files[@]}" -eq 1
+              test -f "${files[0]}"
+              [[ "${files[0]}" == target/distrib/Keyspout-*-universal.dmg ]]
+              ;;
             "Linux packages")
               test "${#files[@]}" -eq 4
               ;;

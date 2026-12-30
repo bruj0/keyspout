@@ -182,3 +182,85 @@ aside a[aria-current="page"]{box-shadow:inset 2px 0 var(--lime)}
   aside,header,footer,.block button,.toggle{display:none}
   .layout{display:block}
 }
+
+/* Desktop preview: show the native captures at their original proportions. */
+.macHero{isolation:isolate;position:relative;display:grid;grid-template-columns: .87fr 1.24fr;gap:4%;align-items:center;width:min(1280px,93%);padding:clamp(54px,6vw,90px) 25px 48px;margin:0 auto}
+.macHero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(var(--color-container-hover) 1px,transparent 1.2px) center/19px 19px;mask-image:linear-gradient(to right,transparent 2%,black 53%,transparent)}
+.macIntro h1{font-size:clamp(47px,5vw,73px);line-height:1.04;letter-spacing:-.061em;margin:19px 0 23px;font-weight:650}
+.macIntro em{white-space:nowrap;letter-spacing:-.055em}
+.macIntro p{max-width:455px;line-height:1.6;font-size:clamp(17px,1.35vw,20px)}
+.macIntro strong,.deskPair strong,.macEntry strong{color:var(--fg);font-weight:600}
+.macIntro small{color:var(--dim);font:13px/1.6 system-ui;display:block;margin-top:16px}
+.macActions{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-top:28px}
+.installLink{font-size:15px;font-weight:550}
+.macMedia{min-width:0;margin:0;position:relative}
+.macMedia:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 42% 34%,#a7f33c38,transparent 62%),radial-gradient(ellipse at 80% 73%,#355eb862,transparent 62%);filter:blur(40px);z-index:-1}
+.macZoom{display:block;cursor:zoom-in}
+.macZoom img{display:block;border-radius:13px;border:1px solid #ffffff25;box-shadow:0 12px 54px #0006;width:100%;aspect-ratio:3072/2160;object-fit:contain;background:#020617}
+.macMedia figcaption{display:flex;align-items:center;justify-content:center;gap:9px;margin:22px auto 0}
+.macMedia button{display:inline-flex;align-items:center;gap:7px;border-radius:8px;font-size:14px;font-weight:550;color:var(--dim);padding:7px 12px;min-height:40px;border:1px solid transparent}
+.macMedia button img{width:24px;height:24px}
+.macMedia button[aria-pressed=true]{color:var(--fg);background:var(--panel);border:var(--line)}
+.macMedia button:hover,.macRoles a:hover h2,.macRoles a:hover h3{color:var(--lime)}
+.macRoles{width:min(1160px,89%);display:grid;grid-template-columns:1fr 1fr;gap:6%;padding:35px 0 44px;margin:0 auto 55px;border-block:var(--line)}
+.macRoles a,.deskPair a,.macEntry{display:flex;align-items:flex-start;gap:16px}
+.macRoles img{width:59px;height:59px}
+.macRoles h2{font-size:23px;margin:3px 0 9px;letter-spacing:-.03em}
+.macRoles p{max-width:415px;line-height:1.55}
+.cliIntro{margin:auto;text-align:center;padding:18px 22px 33px}
+.cliIntro h2{font-size:clamp(29px,3vw,42px);margin:14px auto 12px}
+.macEntry{padding:18px 20px;align-items:center;background:var(--panel);border:var(--line);border-radius:12px;margin:24px 0}
+.article .macEntry,.deskPair a{color:var(--dim);line-height:1.45}
+.macEntry b{margin-left:auto;font-size:24px}
+.macEntry img,.deskPair img{width:47px;height:47px;border:0}
+.macEntry img+img{margin-left:-28px;transform:translateY(6px)}
+.deskNote{border-left:3px solid var(--lime);padding:14px 18px;background:var(--soft);margin:18px 0 24px;color:var(--dim)}
+.deskPair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.deskPair a{border:var(--line);padding:16px;background:var(--panel);border-radius:10px;font-size:15px;gap:12px}
+.deskPair a:hover,.macEntry:hover{border-color:var(--lime)}
+.deskPair strong{display:block;font-size:18px;margin-bottom:3px}
+[id^=desktop].guide>a>img{margin:18px 0 24px;cursor:zoom-in}
+[id^=desktop].guide a:has(>img){display:flex}
+.macMedia button:focus-visible,.macZoom:focus-visible,.macRoles a:focus-visible{outline:2px solid var(--lime);outline-offset:4px}
+@media(max-width:980px){
+  .macHero{padding-inline:6px;grid-template-columns:1fr 1.14fr;gap:3%}
+  .macMedia button{padding:6px 8px}
+  .macActions{gap:15px}
+  .macIntro h1{font-size:clamp(42px,5vw,56px)}
+  .macRoles img{height:42px;width:42px}
+}
+@media(max-width:800px){
+  .macHero{display:block;padding:44px 0 24px;text-align:center}
+  .macIntro h1{font-size:clamp(40px,10.7vw,64px);margin:12px 0 17px}
+  .macIntro p{margin:auto;max-width:505px;padding:0 7px;font-size:17px}
+  .macActions{justify-content:center;margin-top:22px}
+  .macMedia{margin:28px auto 0;max-width:605px}
+  .macMedia figcaption{margin-top:12px;gap:4px}
+  .macRoles{gap:27px;grid-template-columns:1fr;margin:10px auto 20px;padding:26px 0}
+  .macRoles p{max-width:100%}
+  .macIntro small{font-size:12px;margin-top:12px}
+  .macRoles h2{font-size:20px}
+  nav .deskNav{display:none}
+}
+@media(max-width:590px){
+  .deskPair{grid-template-columns:1fr}
+  .macMedia button{font-size:13px;gap:4px}
+  .macActions{gap:13px}
+  .macIntro .btn,.installLink{font-size:14px}
+  .macEntry{padding:12px;gap:10px;font-size:14px}
+  .macEntry img,.deskPair img{width:37px;height:37px}
+  .macEntry img+img{margin-left:-21px}
+}
+
+
+.article .guide[id^=desktop]{scroll-margin-top:94px}
+.macMedia:before{pointer-events:none}
+
+.macIntro small a{color:var(--lime)}
+.macIntro h1 em{display:block}
+@media(min-width:801px) and (max-width:1040px){
+  .macIntro h1{font-size:4.7vw}
+  .macActions{gap:15px}
+}
+#desktop-setup :is(h2,h3){scroll-margin-top:24px}
+#desktop-setup a[download]{display:inline-block}

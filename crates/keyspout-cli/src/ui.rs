@@ -81,6 +81,7 @@ struct State {
     role: UiRole,
     /// The cached vault password, zeroized on drop, expiry and lock.
     session: Mutex<Option<SessionPassword>>,
+    desktop: bool,
     token: String,
     port: u16,
     /// The binding vault id the unlocked vault must match (Keyspout role).
@@ -188,6 +189,10 @@ impl State {
 }
 
 fn initial_cache_minutes(store: &Store, role: UiRole) -> u64 {
+    configured_cache_minutes(store, role, DEFAULT_CACHE_MINUTES)
+}
+
+fn configured_cache_minutes(store: &Store, role: UiRole, default_minutes: u64) -> u64 {
     if role != UiRole::ProtectedKeyspout {
         return 0;
     }
@@ -196,7 +201,7 @@ fn initial_cache_minutes(store: &Store, role: UiRole) -> u64 {
         .flatten()
         .and_then(|cfg| cfg.ui_cache_minutes)
         .map(|minutes| minutes.min(MAX_CACHE_MINUTES))
-        .unwrap_or(DEFAULT_CACHE_MINUTES)
+        .unwrap_or(default_minutes)
 }
 
 /// Lifetime in seconds. Only test builds may shorten it through the hidden
@@ -219,6 +224,7 @@ pub fn run(store: &Store, port: u16, json: bool, no_browser: bool) -> Result<i32
             store: store.clone(),
             role: UiRole::Personal,
             session: Mutex::new(None),
+            desktop: false,
             token: String::new(),
             port,
             protected_vault_id: Mutex::new(None),
@@ -232,14 +238,32 @@ pub fn run(store: &Store, port: u16, json: bool, no_browser: bool) -> Result<i32
 
 /// Serve the Protected role's UI as the signed-in account. The Operator
 /// page can reach only Operator commands; the Keyspout page only Keyspout
-/// commands. No request crosses accounts.
+/// commands. The browser listener stays account-local. Desktop adapters own their transport.
 pub fn run_protected(
     discovery: protected::Discovery,
     role: UiRole,
     port: u16,
     json: bool,
     no_browser: bool,
+    desktop: Option<String>,
 ) -> Result<i32, KspError> {
+    if desktop
+        .as_deref()
+        .is_some_and(|expected| expected != role.name())
+    {
+        return Err(KspError::Io("desktop account role mismatch".into()));
+    }
+    if desktop.is_some()
+        && role == UiRole::ProtectedKeyspout
+        && std::env::var("KSP_DESKTOP_BOUND_OPERATOR")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            != Some(discovery.binding.operator_uid)
+    {
+        return Err(KspError::Io(
+            "desktop installation belongs to a different Operator".into(),
+        ));
+    }
     let (store, vault_id) = match role {
         UiRole::ProtectedKeyspout => {
             let store = discovery.validate_for_keyspout()?;
@@ -248,21 +272,28 @@ pub fn run_protected(
         UiRole::ProtectedOperator => (discovery.store.clone(), None),
         UiRole::Personal => unreachable!("Personal uses run"),
     };
-    let cache_minutes = initial_cache_minutes(&store, role);
-    serve(
-        State {
-            store,
-            role,
-            session: Mutex::new(None),
-            token: String::new(),
-            port,
-            protected_vault_id: Mutex::new(vault_id),
-            cache_minutes: Mutex::new(cache_minutes),
-            last_decision: Mutex::new(None),
-        },
-        json,
-        no_browser,
-    )
+    let cache_minutes = if desktop.is_some() {
+        configured_cache_minutes(&store, role, 0)
+    } else {
+        initial_cache_minutes(&store, role)
+    };
+    let state = State {
+        store,
+        role,
+        session: Mutex::new(None),
+        desktop: desktop.is_some(),
+        token: String::new(),
+        port,
+        protected_vault_id: Mutex::new(vault_id),
+        cache_minutes: Mutex::new(cache_minutes),
+        last_decision: Mutex::new(None),
+    };
+    if desktop.is_some() {
+        return desktop_session(&state, std::io::stdin().lock(), std::io::stdout().lock())
+            .map(|_| 0)
+            .map_err(|_| KspError::Io("desktop connection closed".into()));
+    }
+    serve(state, json, no_browser)
 }
 
 fn serve(mut state: State, json: bool, no_browser: bool) -> Result<i32, KspError> {
@@ -317,16 +348,6 @@ fn open_browser(url: &str) {
 
 fn json_bytes(v: &Value) -> Vec<u8> {
     serde_json::to_vec(v).unwrap_or_default()
-}
-
-fn refusal(exit: i32, sentence: &str) -> Vec<u8> {
-    json_bytes(&serde_json::json!({
-        "ok": false,
-        "exit": exit,
-        "document": null,
-        "stdout": "",
-        "stderr": format!("ksp: {sentence}"),
-    }))
 }
 
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
@@ -481,22 +502,79 @@ fn handle(mut stream: TcpStream, state: &State) -> std::io::Result<()> {
         }
     };
 
-    match (method.as_str(), path) {
-        ("POST", "/api/unlock") => handle_unlock(&mut stream, state, &parsed),
-        ("GET" | "POST", "/api/session") => respond_json(&mut stream, 200, &state.session_json()),
-        ("POST", "/api/cache") => handle_cache(&mut stream, state, &parsed),
+    if path == "/api/invoke"
+        && method == "POST"
+        && parsed.as_object().is_some_and(|obj| obj.len() == 1)
+        && let Some(args) = parsed.get("args").and_then(Value::as_array).and_then(|a| {
+            a.iter()
+                .map(|v| v.as_str().map(String::from))
+                .collect::<Option<Vec<_>>>()
+        })
+        && let Some(picker) = recovery_picker(state.role, &args)
+    {
+        return std::thread::Builder::new()
+            .spawn(move || {
+                if let Err(e) = respond_json(&mut stream, 200, &pick_path(picker)) {
+                    eprintln!("ksp: picker response failed: {e}");
+                }
+            })
+            .map(|_| ());
+    }
+    let (status, answer) = route(state, &method, path, &parsed);
+    respond_json(&mut stream, status, &answer)
+}
+
+/// Each desktop child owns one role and session. EOF drops the cached password.
+fn desktop_session(
+    state: &State,
+    mut input: impl Read,
+    mut output: impl Write,
+) -> std::io::Result<()> {
+    loop {
+        let mut size = [0; 4];
+        if input.read(&mut size[..1])? == 0 {
+            return Ok(());
+        }
+        input.read_exact(&mut size[1..])?;
+        let length = u32::from_be_bytes(size) as usize;
+        if length > MAX_BODY {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        let mut frame = Zeroizing::new(vec![0; length]);
+        input.read_exact(&mut frame)?;
+        let request: Value = serde_json::from_slice(&frame)?;
+        let path = request["path"]
+            .as_str()
+            .ok_or(std::io::ErrorKind::InvalidData)?;
+        let (_, reply) = route(state, "POST", path, &request["body"]);
+        let payload = Zeroizing::new(json_bytes(&reply));
+        output.write_all(
+            &u32::try_from(payload.len())
+                .map_err(|_| std::io::ErrorKind::InvalidData)?
+                .to_be_bytes(),
+        )?;
+        output.write_all(&payload)?;
+        output.flush()?;
+    }
+}
+
+// Both transports use the same permission checks and response document.
+fn answer(status: u16, document: &Value) -> (u16, Value) {
+    (status, document.clone())
+}
+
+fn route(state: &State, method: &str, path: &str, parsed: &Value) -> (u16, Value) {
+    match (method, path) {
+        ("POST", "/api/unlock") => handle_unlock(state, parsed),
+        ("GET" | "POST", "/api/session") => answer(200, &state.session_json()),
+        ("POST", "/api/cache") => handle_cache(state, parsed),
         ("POST", "/api/lock") => {
             state.clear_session();
-            respond_json(
-                &mut stream,
-                200,
-                &serde_json::json!({"ok": true, "locked": true}),
-            )
+            answer(200, &serde_json::json!({"ok": true, "locked": true}))
         }
         ("POST", "/api/invoke") => {
             let Some(arr) = parsed.get("args").and_then(|v| v.as_array()) else {
-                return respond_json(
-                    &mut stream,
+                return answer(
                     400,
                     &serde_json::json!({"error":"args must be an array of strings"}),
                 );
@@ -506,36 +584,37 @@ fn handle(mut stream: TcpStream, state: &State) -> std::io::Result<()> {
                 .map(|v| v.as_str().map(|s| s.to_string()))
                 .collect::<Option<Vec<String>>>()
             else {
-                return respond_json(
-                    &mut stream,
+                return answer(
                     400,
                     &serde_json::json!({"error":"every arg must be a string"}),
                 );
             };
             let stdin = parsed.get("stdin").and_then(|v| v.as_str());
             let given_password = parsed.get("password").and_then(|v| v.as_str());
-            if let Some(picker) = recovery_picker(state.role, &args) {
+            if recovery_picker(state.role, &args).is_some() {
                 if parsed.as_object().is_none_or(|obj| obj.len() != 1) {
-                    return respond_json(
-                        &mut stream,
+                    return answer(
                         400,
                         &serde_json::json!({"error":"Picker accepts only args"}),
                     );
                 }
-                // A native dialog must never block session expiry or a Lock request.
-                std::thread::Builder::new().spawn(move || {
-                    if let Err(e) = respond_json(&mut stream, 200, &pick_path(picker)) {
-                        eprintln!("ksp: picker response failed: {e}");
-                    }
-                })?;
-                return Ok(());
+                return answer(
+                    400,
+                    &serde_json::json!({"error":"Choose a path in the desktop app."}),
+                );
             }
-            match dispatch(state, &args, stdin, given_password) {
-                Ok(answer) => respond_json(&mut stream, 200, &answer),
-                Err(e) => respond_json(&mut stream, 400, &e),
+            match dispatch(
+                state,
+                &args,
+                stdin,
+                given_password,
+                parsed.get("bw_session").and_then(Value::as_str),
+            ) {
+                Ok(reply) => (200, reply),
+                Err(e) => (400, e),
             }
         }
-        _ => respond_json(&mut stream, 404, &serde_json::json!({"error":"not found"})),
+        _ => answer(404, &serde_json::json!({"error":"not found"})),
     }
 }
 
@@ -568,20 +647,15 @@ fn pick_path(picker: platform::RecoveryPicker) -> Value {
     }
 }
 
-fn handle_unlock(stream: &mut TcpStream, state: &State, parsed: &Value) -> std::io::Result<()> {
+fn handle_unlock(state: &State, parsed: &Value) -> (u16, Value) {
     if state.role == UiRole::ProtectedOperator {
-        return respond_json(
-            stream,
+        return answer(
             403,
             &serde_json::json!({"error":"this role has no vault access"}),
         );
     }
     let Some(password) = parsed.get("password").and_then(|v| v.as_str()) else {
-        return respond_json(
-            stream,
-            400,
-            &serde_json::json!({"error":"password is required"}),
-        );
+        return answer(400, &serde_json::json!({"error":"password is required"}));
     };
     match ops::unlock(&state.store, password) {
         Ok(vault) => {
@@ -593,11 +667,9 @@ fn handle_unlock(stream: &mut TcpStream, state: &State, parsed: &Value) -> std::
                     .as_deref()
                     .is_some_and(|id| id != vault.id)
             {
-                return respond_raw(
-                    stream,
+                return answer(
                     401,
-                    "application/json",
-                    &refusal(1, "the password does not open this vault"),
+                    &serde_json::json!({"ok":false,"exit":1,"document":null,"stdout":"","stderr":"ksp: the password does not open this vault"}),
                 );
             }
             state.store_password(password);
@@ -605,35 +677,30 @@ fn handle_unlock(stream: &mut TcpStream, state: &State, parsed: &Value) -> std::
             if let Some(object) = info.as_object_mut() {
                 object.insert("verified".into(), Value::Bool(true));
             }
-            respond_json(stream, 200, &info)
+            answer(200, &info)
         }
-        Err(_) => respond_raw(
-            stream,
+        Err(_) => answer(
             401,
-            "application/json",
-            &refusal(1, "the password does not open this vault"),
+            &serde_json::json!({"ok":false,"exit":1,"document":null,"stdout":"","stderr":"ksp: the password does not open this vault"}),
         ),
     }
 }
 
-fn handle_cache(stream: &mut TcpStream, state: &State, parsed: &Value) -> std::io::Result<()> {
+fn handle_cache(state: &State, parsed: &Value) -> (u16, Value) {
     if state.role != UiRole::ProtectedKeyspout {
-        return respond_json(
-            stream,
+        return answer(
             403,
             &serde_json::json!({"error":"cache settings apply to the Protected Keyspout app role"}),
         );
     }
     let Some(minutes) = parsed.get("minutes").and_then(Value::as_u64) else {
-        return respond_json(
-            stream,
+        return answer(
             400,
             &serde_json::json!({"error":"minutes must be a whole number from 0 to 1440"}),
         );
     };
     if minutes > MAX_CACHE_MINUTES {
-        return respond_json(
-            stream,
+        return answer(
             400,
             &serde_json::json!({"error":"minutes must be a whole number from 0 to 1440"}),
         );
@@ -641,17 +708,105 @@ fn handle_cache(stream: &mut TcpStream, state: &State, parsed: &Value) -> std::i
     if let Err(e) = config::update(state.store.root(), |cfg| {
         cfg.ui_cache_minutes = Some(minutes);
     }) {
-        return respond_json(
-            stream,
+        return answer(
             500,
             &serde_json::json!({"error": format!("could not save the cache setting: {e}")}),
         );
+    }
+    if state.desktop && minutes < state.cache_minutes() {
+        state.clear_session();
     }
     *state
         .cache_minutes
         .lock()
         .unwrap_or_else(|e| e.into_inner()) = minutes;
-    respond_json(stream, 200, &state.session_json())
+    answer(200, &state.session_json())
+}
+
+/// Keep the cross-account service out of unrelated owner files. The OS
+/// installer creates a separate staging directory that only the owner can write.
+fn desktop_recovery_paths(args: &[&str], store: &Store) -> Result<(), Value> {
+    use std::path::{Component, Path};
+    let targets: &[&str] = match args {
+        ["backup", destination] => &[*destination],
+        ["restore", source, "--into", destination] => &[*source, *destination],
+        ["migrate", "--from", source, "--into", destination]
+        | ["migrate", "--into", destination, "--from", source] => &[*source, *destination],
+        ["import", "--reviewed" | "--preview", source] if !source.starts_with('-') => &[*source],
+        ["import", source] if !source.starts_with('-') => &[*source],
+        _ => return Ok(()),
+    };
+    let owner = store
+        .root()
+        .parent()
+        .ok_or_else(|| serde_json::json!({"error":"Cannot resolve the owner home."}))?;
+    let staging = crate::platform::desktop_staging();
+    for name in targets {
+        let path = Path::new(name);
+        let allowed = std::iter::once(owner).chain(staging).any(|base| {
+            let Ok(tail) = path.strip_prefix(base) else {
+                return false;
+            };
+            if tail.as_os_str().is_empty() || path.starts_with(store.root()) {
+                return false;
+            }
+            let mut here = base.to_path_buf();
+            for component in tail.components() {
+                let Component::Normal(part) = component else {
+                    return false;
+                };
+                if part.as_encoded_bytes().starts_with(b".") && part != ".env" {
+                    return false;
+                }
+                here.push(part);
+                match std::fs::symlink_metadata(&here) {
+                    Ok(meta) if meta.is_symlink() => return false,
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => return false,
+                    _ => {}
+                }
+            }
+            true
+        });
+        if !allowed {
+            return Err(
+                serde_json::json!({"error":"Use the Keyspout Recovery folder or a non-hidden location under the keyspout home. Upload Operator files from Import."}),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Enforce desktop confirmation on the owner side. A valid cached password
+/// can serve list and review operations. Changes always need a fresh input.
+fn desktop_vault_policy(
+    state: &State,
+    args: &[String],
+    password: Option<&str>,
+) -> Result<(), Value> {
+    let args_ref: Vec<_> = args.iter().map(String::as_str).collect();
+    desktop_recovery_paths(&args_ref, &state.store)?;
+    let readonly = matches!(
+        args_ref.as_slice(),
+        ["status"]
+            | ["agent", "pending" | "list"]
+            | ["share", "requests"]
+            | ["share", "review", _]
+            | ["secret", "list", ..]
+            | ["team", "list"]
+            | ["team", "members", _]
+            | ["import", "--preview", _]
+    );
+    if !readonly && password.is_none_or(str::is_empty) {
+        return Err(serde_json::json!({"error":"Confirm this action in the secure vault prompt."}));
+    }
+    // Some maintenance and identity operations never read a CLI password.
+    if !needs_password(state.role, args)
+        && let Some(password) = password
+        && ops::unlock(&state.store, password).is_err()
+    {
+        return Err(serde_json::json!({"error":"The password does not open this vault."}));
+    }
+    Ok(())
 }
 
 /// Check one invoke request against the commands the role offers, run the
@@ -661,6 +816,7 @@ fn dispatch(
     args: &[String],
     stdin: Option<&str>,
     given_password: Option<&str>,
+    bw_session: Option<&str>,
 ) -> Result<Value, Value> {
     let setup_pending = state.role == UiRole::Personal && !state.store.is_setup();
     if !allow(state.role, args, setup_pending) {
@@ -671,6 +827,10 @@ fn dispatch(
             "stdout": "",
             "stderr": "ksp: this command is not offered in the UI; use the CLI",
         }));
+    }
+
+    if state.desktop && state.role == UiRole::ProtectedKeyspout {
+        desktop_vault_policy(state, args, given_password)?;
     }
 
     let first_word = args.first().map(String::as_str);
@@ -690,6 +850,15 @@ fn dispatch(
         // Personal status reports the secret count when the session holds the
         // password, and the other commands need it to open the vault.
         cached()
+    } else if needs
+        && state.role == UiRole::ProtectedKeyspout
+        && given_password.is_some()
+        && state.desktop
+    {
+        // Desktop reauthentication must win even when a session has a cached password.
+        given_password
+            .filter(|v| !v.is_empty())
+            .map(|v| Zeroizing::new(v.to_owned()))
     } else if needs {
         // The cached password answers first. For Protected review/approve/deny
         // (and other vault commands) with caching off or expired, the page may
@@ -730,6 +899,13 @@ fn dispatch(
         .stderr(Stdio::piped());
     if state.role == UiRole::Personal {
         cmd.env("KSP_HOME", state.store.root());
+    }
+    if state.desktop
+        && state.role == UiRole::ProtectedKeyspout
+        && args == ["import", "--from", "bitwarden"]
+        && let Some(session) = bw_session
+    {
+        cmd.env("BW_SESSION", session);
     }
     let mut child = password_channel::spawn(&mut cmd, password.as_ref().map(|p| p.as_str()))
         .map_err(|e| serde_json::json!({"error": e.to_string()}))?;
@@ -1171,6 +1347,7 @@ mod tests {
             store: Store::at(std::env::temp_dir().join("ksp-ui-unit-state")),
             role,
             session: Mutex::new(None),
+            desktop: false,
             token: "token".into(),
             port: 1234,
             protected_vault_id: Mutex::new(None),
@@ -1180,6 +1357,100 @@ mod tests {
                 0
             }),
             last_decision: Mutex::new(None),
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn desktop_recovery_keeps_owner_operations_in_staging() {
+        let temp = std::env::temp_dir().join(format!(
+            "ksp-owner-policy-{}-{}",
+            std::process::id(),
+            keyspout_core::crypto::random_hex(10).unwrap()
+        ));
+        std::fs::create_dir(&temp).unwrap();
+        let state = Store::at(temp.join(".keyspout"));
+        let target = temp.join("archive");
+        let archive = target.to_str().unwrap();
+        assert!(desktop_recovery_paths(&["backup", archive], &state).is_ok());
+        std::os::unix::fs::symlink("/", temp.join("link")).unwrap();
+        for name in [
+            "link/file",
+            "..",
+            "../outside",
+            ".keyspout/vault.json",
+            ".ssh/config",
+        ] {
+            let file = temp.join(name);
+            assert!(
+                desktop_recovery_paths(&["import", "--preview", file.to_str().unwrap()], &state)
+                    .is_err()
+            );
+        }
+        assert!(
+            desktop_recovery_paths(&["restore", archive, "--into", "/tmp/outside"], &state)
+                .is_err()
+        );
+        assert!(desktop_recovery_paths(&["import", "--preview", "--stdin"], &state).is_ok());
+        std::fs::remove_file(temp.join("link")).unwrap();
+        std::fs::remove_dir(temp).unwrap();
+    }
+
+    #[test]
+    fn desktop_cache_cannot_authorize_a_write_or_reveal() {
+        let mut state = test_state(UiRole::ProtectedKeyspout);
+        state.desktop = true;
+        state.store_password("synthetic");
+        for command in [
+            vec!["secret", "get", "NAME"],
+            vec!["secret", "rm", "NAME"],
+            vec!["share", "approve", "id"],
+            vec!["agent", "rm", "agent"],
+            vec!["backup", "archive"],
+            vec!["import", "--stdin"],
+            vec!["setup", "--reset", "--confirm", "reset"],
+        ] {
+            assert!(desktop_vault_policy(&state, &args(&command), None).is_err());
+        }
+        assert!(desktop_vault_policy(&state, &args(&["secret", "list"]), None).is_ok());
+    }
+
+    #[test]
+    fn desktop_round_trip_preserves_role_and_rejects_malformed_frames() {
+        let state = test_state(UiRole::ProtectedOperator);
+        let mut frames = Vec::new();
+        for message in [
+            serde_json::json!({"path":"/api/session","body":{}}),
+            serde_json::json!({"path":"/api/invoke","body":{"args":["secret","list"]}}),
+            serde_json::json!({"path":"/api/unlock","body":{}}),
+            serde_json::json!({"path":"/api/no-such-operation","body":{}}),
+        ] {
+            let frame = json_bytes(&message);
+            frames.extend((frame.len() as u32).to_be_bytes());
+            frames.extend(frame);
+        }
+        let mut responses = vec![];
+        desktop_session(&state, frames.as_slice(), &mut responses).unwrap();
+        let mut source = responses.as_slice();
+        let mut receive = || -> Value {
+            let mut size = [0; 4];
+            source.read_exact(&mut size).unwrap();
+            let mut payload = vec![0; u32::from_be_bytes(size) as usize];
+            source.read_exact(&mut payload).unwrap();
+            serde_json::from_slice(&payload).unwrap()
+        };
+        assert_eq!(receive()["role"], "protected-operator");
+        assert_eq!(receive()["ok"], false);
+        assert!(receive()["error"].is_string());
+        assert!(receive()["error"].is_string());
+        assert!(source.is_empty());
+        for malformed in [
+            vec![0, 0],
+            vec![0, 0, 0, 4, 0],
+            u32::MAX.to_be_bytes().to_vec(),
+            vec![0, 0, 0, 1, b'{'],
+        ] {
+            assert!(desktop_session(&state, malformed.as_slice(), std::io::sink()).is_err());
         }
     }
 
@@ -1443,7 +1714,7 @@ mod tests {
             vec!["share", "review", "abc"],
             vec!["share", "approve", "abc"],
         ] {
-            let ans = dispatch(&operator, &args(&denied), None, None).expect("answer");
+            let ans = dispatch(&operator, &args(&denied), None, None, None).expect("answer");
             assert_eq!(ans["ok"], false);
             assert_eq!(ans["exit"], 2);
             assert!(
@@ -1460,7 +1731,7 @@ mod tests {
             vec!["share", "fetch", "abc", "--agent", "build"],
             vec!["run", "--token", "/tmp/t", "--agent", "build", "--", "env"],
         ] {
-            let ans = dispatch(&keyspout, &args(&denied), None, None).expect("answer");
+            let ans = dispatch(&keyspout, &args(&denied), None, None, None).expect("answer");
             assert_eq!(ans["ok"], false);
             assert_eq!(ans["exit"], 2);
             assert!(

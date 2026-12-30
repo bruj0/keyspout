@@ -1,7 +1,5 @@
 # Keyspout quickstart
 
-[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Guide](https://bruj0.net/keyspout/docs/#start)
-
 Keyspout keeps secrets in a local vault and lets an Operator Agent use one
 secret without putting its value in argv, a log or a web page.
 
@@ -44,16 +42,31 @@ so neither `keyspout` nor `myuser` can modify it:
 
 - Homebrew installs it where Homebrew keeps binaries: `/opt/homebrew/bin/ksp`
   on Apple Silicon or `/usr/local/bin/ksp` on Intel.
+- A build installed by the administrator lives at `/usr/local/bin/ksp`.
+- Both accounts run that one binary. `ksp install` never copies it into an
+  account and never creates a private `ksp` copy.
 
-The tap installs [2.0.0-beta.1](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1). Use a fresh Mac or test account. Keep your v1 vault separate.
+### Install both Mac apps and the CLI
 
-```bash
-brew install bruj0/tap/ksp
-command -v ksp
-ksp --version
+On macOS 14 or later, download the [universal image](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg) and open
+**Keyspout.pkg**. Or use Homebrew to install the same package.
+
+```sh
+brew install --cask bruj0/tap/keyspout
 ```
 
-- Run Homebrew from a separate administrator account. Check that the Operator and vault owner cannot change the binary or its parent directories.
+This beta has no Apple notarization. See the [installation guide](https://bruj0.net/keyspout/docs/#desktop-setup)
+before you open it. Approve a missing standard vault account only if you
+intend to create it. Type a new vault password twice in Terminal.
+Desktop setup already binds Protected mode. Continue with
+[agent enrollment](https://bruj0.net/keyspout/docs/#desktop-enroll).
+
+### CLI only
+
+Run `brew install bruj0/tap/ksp` instead. Keep a v1 vault separate.
+Check `command -v ksp` and `ksp --version` before configuring either account.
+
+- The OS administrator is needed only for this one-time binary install.
 - No `ksp` command asks for, looks up or uses the OS administrator.
 - Neither the Keyspout app nor the Operator account owns the binary or can
   write it or its parent directories.
