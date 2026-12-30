@@ -8,7 +8,7 @@
 
 A local vault and a command-line tool for macOS.
 
-[Get started](docs/) · [See the walkthrough](index.html) · [Releases](https://github.com/bruj0/keyspout/releases)
+[Get started](docs/) · [See the walkthrough](index.html) · [Install guide](docs/#binary)
 
 </div>
 

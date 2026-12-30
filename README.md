@@ -8,7 +8,7 @@
 
 A local vault and a command-line tool for macOS.
 
-[Get started](site/docs/index.html) · [See the walkthrough](site/index.html) · [Releases](https://github.com/bruj0/keyspout/releases)
+[Get started](https://bruj0.net/keyspout/docs/) · [See the walkthrough](https://bruj0.net/keyspout/) · [Releases](https://github.com/bruj0/keyspout/releases)
 
 </div>
 
@@ -97,7 +97,7 @@ cargo test --workspace < /dev/null
 
 ## Security
 
-A child can print or save a value. Expiry cannot recall a copy. Only run commands you trust. Report vulnerabilities privately. Keep credentials and vault files out of reports.
+A child can print or save a value. Expiry cannot recall a copy. Only run commands you trust. Follow the [security policy](SECURITY.md) to report vulnerabilities privately. Keep credentials and vault files out of reports.
 
 ## License
 

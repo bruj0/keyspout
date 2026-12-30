@@ -1,8 +1,9 @@
-name: Pages
+name: Keyspout website
 on:
   pull_request:
   push:
     branches: [main]
+    paths: ['site/**', '.github/check_site.py', '.github/workflows/pages.yml', '.github/wrangler.jsonc']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,12 +17,18 @@ jobs:
         with:
           path: site
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !github.event.repository.private
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
-    environment: github-pages
-    permissions:
-      pages: write
-      id-token: write
+    concurrency: keyspout-website
     steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Stage only the public website under its URL prefix
+        run: |
+          mkdir -p public/keyspout
+          git archive HEAD:site | tar -x -C public/keyspout
+      - name: Publish static assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.KEYSPOUT_WEBSITE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.156.0 deploy --config .github/wrangler.jsonc
