@@ -25,6 +25,7 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
 jobs:
   packages:
     if: github.event.repository.private == false

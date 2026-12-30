@@ -11,6 +11,7 @@ on:
         required: true
 permissions:
   contents: read
+  actions: read
 jobs:
   packages:
     name: ${{ matrix.pkg }} (${{ matrix.arch }})
@@ -130,6 +131,7 @@ jobs:
           rpm_version="${version/-/\~}"
           cargo generate-rpm --set-metadata "version = \"$rpm_version\"" -p crates/keyspout-cli --target "${{ matrix.target }}" \
             --output /tmp/pkg/out
+          rpm -qp --queryformat '%{VERSION}' /tmp/pkg/out/*.rpm | grep -Fx "$rpm_version"
           ls -la /tmp/pkg/out
 
       - name: Verify the package installs and runs
