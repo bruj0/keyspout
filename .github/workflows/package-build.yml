@@ -2,6 +2,10 @@ name: Build and verify packages
 on:
   workflow_call:
     inputs:
+      source-run:
+        type: string
+        required: false
+        default: ""
       tag:
         type: string
         required: true
@@ -40,16 +44,20 @@ jobs:
         if: github.event.repository.private
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source-run || github.run_id }}
           pattern: artifacts-build-local-*
           path: /tmp/pkg
           merge-multiple: true
 
       - name: Resolve the tag
         id: tag
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
-          tag="${{ inputs.tag }}"
+          tag="$REQUESTED_TAG"
           if [ -z "$tag" ]; then
             echo "::error::no tag: neither a release event nor a dispatch input"
             exit 1
@@ -71,8 +79,9 @@ jobs:
           if [[ "${{ github.event.repository.private }}" == true ]]; then
             test -f "/tmp/pkg/$asset"
           else
-            gh release download "$tag" --pattern "$asset" --dir /tmp/pkg --repo "$GITHUB_REPOSITORY"
+            gh release download "$tag" --pattern "$asset" --pattern "$asset.sha256" --dir /tmp/pkg --repo "$GITHUB_REPOSITORY"
           fi
+          (cd /tmp/pkg && sha256sum --check "$asset.sha256")
           mkdir -p /tmp/pkg/root
           tar -xf "/tmp/pkg/$asset" -C /tmp/pkg/root
           bin=$(find /tmp/pkg/root -name ksp -type f | head -1)
@@ -96,7 +105,7 @@ jobs:
           if [[ "${{ matrix.pkg }}" == deb ]]; then
             cargo install cargo-deb --locked --debug
           else
-            cargo install cargo-generate-rpm --locked --debug
+            cargo install cargo-generate-rpm --version 0.21.1 --locked --debug
           fi
 
       - name: Build the .deb
@@ -116,7 +125,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo generate-rpm -p crates/keyspout-cli --target "${{ matrix.target }}" \
+          # RPM orders a tilde before the corresponding final release.
+          version="${{ steps.tag.outputs.version }}"
+          rpm_version="${version/-/\~}"
+          cargo generate-rpm --set-metadata "version = \"$rpm_version\"" -p crates/keyspout-cli --target "${{ matrix.target }}" \
             --output /tmp/pkg/out
           ls -la /tmp/pkg/out
 
@@ -127,13 +139,15 @@ jobs:
           version="${{ steps.tag.outputs.version }}"
           if [ "${{ matrix.pkg }}" = "deb" ]; then
             sudo dpkg -i /tmp/pkg/out/*.deb
-            got=$(ksp --version)
+            installed=$(command -v ksp)
           else
             # rpm cannot install a musl-built package without its own db in a
             # container, so extract and run the binary the package carries.
             rpm2cpio /tmp/pkg/out/*.rpm | (cd /tmp/rpmroot && cpio -idmv)
-            got=$(/tmp/rpmroot/usr/bin/ksp --version)
+            installed=/tmp/rpmroot/usr/bin/ksp
           fi
+          got=$("$installed" --version)
+          cmp "/tmp/pkg/root/ksp-${{ matrix.target }}/ksp" "$installed"
           echo "installed binary reports: $got"
           if [ "$got" != "ksp $version" ]; then
             echo "::error::the packaged binary reports the wrong version"

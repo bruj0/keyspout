@@ -42,13 +42,18 @@ jobs:
     with:
       tag: ${{ needs.source.outputs.tag }}
       run: ${{ inputs.run }}
+  packages:
+    needs: source
+    uses: ./.github/workflows/package-build.yml
+    with:
+      source-run: ${{ inputs.run }}
+      tag: ${{ needs.source.outputs.tag }}
   homebrew:
     needs: source
     runs-on: macos-15
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       HOMEBREW_NO_ANALYTICS: '1'
-      HOMEBREW_NO_INSTALL_FROM_API: '1'
       HOMEBREW_NO_INSTALL_CLEANUP: '1'
       HOMEBREW_NO_ENV_HINTS: '1'
       TAG: ${{ needs.source.outputs.tag }}
@@ -65,6 +70,10 @@ jobs:
         run: |
           set -euo pipefail
           cd candidate
+          if [[ ! -f ksp.rb ]]; then
+            echo "Global artifacts were missing when the review started."
+            exit 1
+          fi
           ruby -c ksp.rb
           for archive in ksp-*.tar.xz; do
             shasum -a 256 -c "$archive.sha256"
@@ -80,6 +89,7 @@ jobs:
           formula = Path("ksp.rb").read_text()
           prefix = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['TAG']}/"
           assert prefix in formula, "unrecognized formula origin"
+          assert formula.count(prefix) == 4, "expected two macOS and two Linux assets"
           for archive in Path.cwd().glob("ksp-*.tar.xz"):
               if archive.name in formula:
                   digest = Path(archive.name+".sha256").read_text().split()[0]
