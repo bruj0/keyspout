@@ -1,6 +1,11 @@
 name: Release
 on:
   workflow_dispatch:
+    inputs:
+      tap_test_run:
+        description: Published Release run ID for a read-only Homebrew rehearsal (leave empty for a build)
+        required: false
+        type: string
   pull_request:
   push:
     branches: [main]
@@ -10,6 +15,7 @@ permissions:
   actions: read
 jobs:
   gate:
+    if: inputs.tap_test_run == ''
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -547,33 +553,60 @@ jobs:
     # Only an approved tag may update the tap. Keep the CLI formula and desktop cask separate.
     needs: [plan, host, desktop]
     if: >-
-      needs.host.result == 'success' && needs.desktop.result == 'success' &&
-      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
-      github.repository == 'bruj0/keyspout' && vars.MANUAL_TAP_UPDATE != 'true'
+      always() && !cancelled() && github.repository == 'bruj0/keyspout' &&
+      vars.MANUAL_TAP_UPDATE != 'true' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+        needs.host.result == 'success' && needs.desktop.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+        inputs.tap_test_run != ''))
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
       attestations: read
     environment: release
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+      BUILD_SHA: ${{ github.sha }}
+      BUILD_RUN: ${{ github.run_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Resolve a successful release tag for the tap test
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.tap_test_run }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > run.json
+          jq -e '.path == ".github/workflows/release.yml" and .event == "push" and .conclusion == "success"' run.json
+          tag=$(jq -r .head_branch run.json)
+          sha=$(jq -r .head_sha run.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ && "$sha" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$tag"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$sha"
+          {
+            echo "TAG=$tag"
+            echo "BUILD_SHA=$sha"
+            echo "BUILD_RUN=$RUN"
+          } >> "$GITHUB_ENV"
       - name: Verify the public release against the signed build
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           set -euo pipefail
-          [[ "$TAG" == "$GITHUB_REF_NAME" && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$TAG" == "$GITHUB_REF_NAME" ]]
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
           file="Keyspout-${TAG#v}-universal.dmg"
           mkdir published
           gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -Fx false
           gh release download "$TAG" -p "$file" -p "$file.sha256" -D published
           gh attestation verify "published/$file" --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/attest.yml" \
-            --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+            --source-ref "refs/tags/$TAG" --source-digest "$BUILD_SHA" --deny-self-hosted-runners
           python3 .github/desktop_cask.py "published/$file" > keyspout.rb
           ruby -c keyspout.rb
       - name: Check that the generated CLI formula matches this tag
@@ -581,13 +614,15 @@ jobs:
         with:
           name: artifacts-build-global
           path: candidate
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
       - name: Compare all Homebrew archives with the public release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ruby -c candidate/ksp.rb
-          python3 .github/verify_formula.py candidate/ksp.rb "$GITHUB_REF_NAME"
+          python3 .github/verify_formula.py candidate/ksp.rb "$TAG"
       - name: Fetch the shared tap after verification
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -602,6 +637,12 @@ jobs:
           cd tap
           install -m 0644 ../candidate/ksp.rb Formula/ksp.rb
           git add Casks/keyspout.rb Formula/ksp.rb
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            git diff --cached --exit-code --stat
+            git push --dry-run origin HEAD:main
+            echo "Both tap entries match $TAG. Push dry run passed."
+            exit 0
+          fi
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "keyspout desktop ${GITHUB_REF_NAME#v}"
