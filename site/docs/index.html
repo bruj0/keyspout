@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Give one agent a time-limited secret with Keyspout. Choose Personal or Protected mode and follow the CLI and local UI guides."><title>Docs · Keyspout</title><link rel="stylesheet" href="../style.css"><link rel="icon" href="../mark.svg"></head><body><header><nav><a class="brand" href="../index.html"><img src="../mark.svg" alt="">Keyspout</a><a href="../index.html" class="">Overview</a><a href="../docs/index.html" class="active">Docs</a><a href="../readme.html" class="">README</a><a class="btn" href="../docs/index.html#start">Get started →</a></nav></header><main class="layout"><aside><div><input type="search" placeholder="Find a guide     /" aria-label="Find a guide"><div class="filters"><button class="chip active">All</button><button class="chip">Personal</button><button class="chip">Protected</button></div><section><strong>Quickstarts</strong><a href="#start" data-mode="both">Get started</a>
-<a href="#binary" data-mode="both">Install the binary</a>
+<a href="#binary" data-mode="both">Install with Homebrew</a>
 <a href="#install" data-mode="personal">Personal · CLI</a>
 <a href="#personal-ui" data-mode="personal">Personal · UI</a>
 <a href="#protected-cli" data-mode="protected">Protected · CLI</a>
@@ -36,31 +36,20 @@
 <section class="mode"><img src="../manual/personal/personal-import-source.png" alt=""><div><small>One account</small><h2>Personal</h2><p>You and your agents share an account. Start here to try Keyspout with a test secret.</p><div class="choices"><a href="#install">CLI quickstart →</a><a href="#personal-ui">UI quickstart →</a></div></div></section>
 <section class="mode"><img src="screens/keyspout-06-review-detail.png" alt=""><div><small>Two accounts</small><h2>Protected</h2><p>The Operator requests a secret. The Keyspout account reviews each request and decides what to share.</p><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div></div></section>
 </div>
-<p class="hint">First time here? <a href="#binary">Install the macOS binary →</a></p>
+<p class="hint">First time here? <a href="#binary">Install with Homebrew →</a></p>
 <h2>Already set up?</h2><p><a href="#before">Open your local UI →</a> &nbsp; · &nbsp; <a href="#operator-cli">Operator CLI →</a> &nbsp; · &nbsp; <a href="#keyspout-cli">Keyspout CLI →</a></p>
 </section>
 <section class="guide" id="binary" hidden>
 <small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small>
-<h1>Install the binary</h1>
-<p>Use a fresh macOS test account for this beta. Keep v1 data separate. Both Protected accounts need the same system copy of <code>ksp</code>.</p>
-<h2>Choose your Mac</h2>
-<p>Run <code>uname -m</code>. For <code>arm64</code> use <code>ksp-aarch64-apple-darwin.tar.xz</code>. For <code>x86_64</code> use <code>ksp-x86_64-apple-darwin.tar.xz</code>.</p>
-<p>The beta is invite-only. If you have access, download the archive and its matching <code>.sha256</code> from the private beta draft. Verify the checksum against the review manifest before unpacking. This beta uses unsigned macOS binaries.</p>
-<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>case "$(uname -m)" in
-  arm64) cpu=aarch64 ;;
-  x86_64) cpu=x86_64 ;;
-esac
-archive="ksp-$cpu-apple-darwin.tar.xz"
-shasum -a 256 "$archive"</pre></div>
-<p>Stop if the digest differs. Extract into a fresh directory, then run the version check.</p>
-<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>review_dir=$(mktemp -d)
-tar -xf "$archive" -C "$review_dir"
-"$review_dir/ksp-$cpu-apple-darwin/ksp" --version</pre></div>
-<p>Expect <code>ksp 2.0.0-beta.1</code>. If macOS blocks execution, stop and check the build with the owner.</p>
-<h2>Install once as the administrator</h2>
-<p>First check whether <code>ksp</code> already exists. Keep existing installations on a separate machine. On a clean Mac, use a separate administrator account to install the verified binary. Neither Protected account may modify the binary or its parent directories.</p>
-<div class="block"><div class="bar">Administrator<button>Copy</button></div><pre>sudo install -d -m 0755 /usr/local/bin
-sudo install -m 0755 "$review_dir/ksp-$cpu-apple-darwin/ksp" /usr/local/bin/ksp</pre></div>
+<h1>Install with Homebrew</h1>
+<p class="lead">Install the same <code>ksp</code> command on Apple Silicon and Intel Macs. Homebrew selects the archive for your Mac.</p>
+<blockquote>The v2 formula is under review. Wait for the first stable v2 release before you run this command. Keep any v1 vault separate. Check the <a href="https://github.com/bruj0/keyspout/releases">release page</a> for availability.</blockquote>
+<h2>Install once per Mac</h2>
+<p>Use a fresh Mac for your first test. For Protected mode, run Homebrew from a separate administrator account. Both the Operator and the vault owner need to run the same copy of <code>ksp</code>. Neither account should be able to replace it.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>brew install bruj0/tap/ksp
+command -v ksp
+ksp --version</pre></div>
+<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. If the version still starts with 1, stop before setup.</p>
 <h2>Configure your account</h2><p>Sign in as the vault owner. Run <code>ksp install</code> in the guide for your mode.</p>
 <div class="choices"><a href="#install">Personal CLI →</a><a href="#protected-cli">Protected CLI →</a><a href="#start">Compare modes →</a></div>
 </section>
@@ -90,7 +79,7 @@ sudo install -m 0755 "$review_dir/ksp-$cpu-apple-darwin/ksp" /usr/local/bin/ksp<
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>ksp setup --help</pre></div></section>
 <section class="guide" id="install" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Personal CLI quickstart</h1>
 <p>Set up a vault, give one agent a test secret and check that the agent can use it without printing it.</p>
-<blockquote>Use a fresh account on a Mac without an existing Protected setup. First, <a href="#binary">install the beta binary</a>. Keep your v1 vault separate during this beta.</blockquote>
+<blockquote>Use a fresh account on a Mac without an existing Protected setup. First, <a href="#binary">install with Homebrew</a>. Keep your v1 vault separate during this beta.</blockquote>
 <h2><b>1</b>Set up your vault</h2><p>Check the binary path and version. Run <code>ksp install</code> to save your settings and create the vault if needed. It keeps existing vaults intact.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>command -v ksp
 ksp --version</pre></div>
@@ -119,7 +108,7 @@ ksp --version</pre></div>
 <h2>Try Protected mode</h2><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div>
 </section>
 <section class="guide" id="protected-cli" hidden><small id="accounts">Docs &nbsp; / &nbsp; <b>Protected</b></small><h1>Protected CLI quickstart</h1>
-<p><a href="#binary">Install the beta binary</a> once. Use two standard macOS accounts. The vault belongs to <code>keyspout</code>. Replace <code>myuser</code> with the Operator’s short account name. Both must use the same system binary, which neither can modify. Sign in to each account separately.</p>
+<p><a href="#binary">Install with Homebrew</a> once. Use two standard macOS accounts. The vault belongs to <code>keyspout</code>. Replace <code>myuser</code> with the Operator’s short account name. Both must use the same system binary, which neither can modify. Sign in to each account separately.</p>
 <h2><b>1</b>Set up both accounts</h2><p>Sign in as <strong>keyspout</strong>. Check the binary path, then run the installer. It saves the Operator name and sets up the vault if needed.</p>
 <div class="block"><div class="bar">Keyspout<button>Copy</button></div><pre>command -v ksp
 ksp install --operator myuser</pre></div>

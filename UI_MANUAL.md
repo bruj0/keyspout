@@ -1,5 +1,7 @@
 # Keyspout UI Manual
 
+[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary)
+
 Run `ksp ui` in the account that owns the task. Check the role in the header
 before you import passwords, sign a request or approve access.
 

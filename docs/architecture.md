@@ -1,5 +1,7 @@
 # Keyspout architecture
 
+[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Guide](https://bruj0.net/keyspout/docs/#start)
+
 What a new developer needs to understand the product as built. Decision
 rationale lives in the ADRs under `docs/adr/`; this file describes the code
 that exists and the gaps it has.

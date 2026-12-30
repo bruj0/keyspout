@@ -1,5 +1,7 @@
 # Keyspout quickstart
 
+[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Guide](https://bruj0.net/keyspout/docs/#start)
+
 Keyspout keeps secrets in a local vault and lets an Operator Agent use one
 secret without putting its value in argv, a log or a web page.
 
@@ -42,24 +44,16 @@ so neither `keyspout` nor `myuser` can modify it:
 
 - Homebrew installs it where Homebrew keeps binaries: `/opt/homebrew/bin/ksp`
   on Apple Silicon or `/usr/local/bin/ksp` on Intel.
-- A build installed by the administrator lives at `/usr/local/bin/ksp`.
-- Both accounts run that one binary. `ksp install` never copies it into an
-  account and never creates a private `ksp` copy.
 
-Install it once from an administrator account, or with Homebrew:
-
-**As the OS administrator:**
+The v2 formula is under review. Wait for the first stable v2 release before you run this command. Keep any v1 vault separate.
 
 ```bash
-# With Homebrew, when the package is available:
-brew install ksp
-# Or from a local build:
-cd /path/to/keyspout
-cargo build --release -p keyspout-cli
-sudo install -m 0755 target/release/ksp /usr/local/bin/ksp
+brew install bruj0/tap/ksp
+command -v ksp
+ksp --version
 ```
 
-- The OS administrator is needed only for this one-time binary install.
+- Run Homebrew from a separate administrator account. Check that the Operator and vault owner cannot change the binary or its parent directories.
 - No `ksp` command asks for, looks up or uses the OS administrator.
 - Neither the Keyspout app nor the Operator account owns the binary or can
   write it or its parent directories.

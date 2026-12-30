@@ -8,7 +8,7 @@
 
 A local vault and a command-line tool for macOS.
 
-[Get started](docs/) · [See the walkthrough](index.html) · [Install guide](docs/#binary)
+[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Releases](https://github.com/bruj0/keyspout/releases)
 
 </div>
 
@@ -20,11 +20,12 @@ A local vault and a command-line tool for macOS.
 
 ## Quick start
 
-> Private beta for a fresh macOS account. If you have Keyspout v1, keep your current installation and vault intact.
+> The v2 formula is under review. Wait for the first stable v2 release before you run this command. Keep any v1 vault separate.
 
-After you [install the beta binary](docs/index.html#binary), check which copy your shell uses. Use a fresh account on a Mac without an existing Protected setup.
+Read the [Homebrew guide](https://bruj0.net/keyspout/docs/#binary) first. Use a fresh macOS account for Personal mode.
 
 ```sh
+brew install bruj0/tap/ksp
 command -v ksp
 ksp --version
 ksp install --agent cursor
@@ -68,7 +69,7 @@ Personal mode shares an account with the agent. Protected mode keeps the vault u
 
 ### Demo
 
-Open `ksp ui` in the vault account to review requests. [Walk through both roles](docs/#protected).
+Open `ksp ui` in the vault account to review requests. [Walk through both roles](https://bruj0.net/keyspout/docs/#protected).
 
 ## CLI reference
 
@@ -101,4 +102,4 @@ A child can print or save a value. Expiry cannot recall a copy. Only run command
 
 ## License
 
-Keyspout uses the [MIT License](LICENSE).
+Keyspout uses the [MIT License](https://github.com/bruj0/keyspout/blob/main/LICENSE).

@@ -1,5 +1,7 @@
 # Protected mode architecture
 
+[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary) · [Guide](https://bruj0.net/keyspout/docs/#protected-cli)
+
 **Implemented and verified 2026-12-18 (ADR 0026), using serverless CLI
 sharing (ADR 0030).** Protected mode separates the vault from the macOS
 account that runs Operator Agents. It does not separate Operator Agents that

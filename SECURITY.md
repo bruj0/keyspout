@@ -1,5 +1,7 @@
 # Keyspout security policy
 
+[Website](https://bruj0.net/keyspout/) · [Documentation](https://bruj0.net/keyspout/docs/) · [Homebrew](https://bruj0.net/keyspout/docs/#binary)
+
 ## Report a vulnerability
 
 Email [ramakandra@gmail.com](mailto:ramakandra@gmail.com) privately. Include
@@ -37,3 +39,18 @@ Personal mode shares an OS account with the agent. Protected mode keeps
 the vault in a second account. A command that receives an approved secret
 can copy it. Revocation cannot erase copies. Rotate any exposed credential
 at its provider.
+
+## Verify a public build
+
+Use the GitHub CLI to check each downloaded archive, SBOM, DEB or RPM.
+Replace the example file and reference with the artifact and tag you expect.
+For a rehearsal, use `refs/heads/main` and the full commit from the run.
+
+```sh
+gh attestation verify "$file" --repo bruj0/keyspout \
+  --signer-workflow bruj0/keyspout/.github/workflows/attest.yml \
+  --source-ref "$ref" --source-digest "$commit" --deny-self-hosted-runners
+```
+
+Check the workflow identity and source commit before installation. The public
+workflow signs new builds. The original beta draft keeps its offline signature.

@@ -53,6 +53,14 @@ if __name__ == "__main__":
     for path in [ROOT / "index.html", ROOT / "docs/index.html", ROOT / "readme.html"]:
         if path not in pages:
             raise ValueError(f"Missing {path}")
+    # README links and the tap use permanent deep links on the deployed host.
+    docs = pages[ROOT / "docs/index.html"]
+    for anchor in ("binary", "start", "protected", "protected-cli", "install"):
+        if anchor not in docs.guides:
+            raise ValueError(f"Missing public guide #{anchor}")
+    for path in (ROOT / "docs/index.html", ROOT / "readme.html", ROOT / "README.md"):
+        if "brew install bruj0/tap/ksp" not in path.read_text():
+            raise ValueError(f"Missing fully qualified Homebrew command in {path}")
     for path, page in pages.items():
         for link in page.links:
             check(path, link, pages)
