@@ -68,7 +68,11 @@ jobs:
           # The archive name is what `cargo-dist` produces: ksp-<target>.tar.xz
           asset="ksp-${target}.tar.xz"
           echo "downloading $asset from $tag"
-          [[ -f "/tmp/pkg/$asset" ]] || gh release download "$tag" --pattern "$asset" --dir /tmp/pkg --repo "$GITHUB_REPOSITORY"
+          if [[ "${{ github.event.repository.private }}" == true ]]; then
+            test -f "/tmp/pkg/$asset"
+          else
+            gh release download "$tag" --pattern "$asset" --dir /tmp/pkg --repo "$GITHUB_REPOSITORY"
+          fi
           mkdir -p /tmp/pkg/root
           tar -xf "/tmp/pkg/$asset" -C /tmp/pkg/root
           bin=$(find /tmp/pkg/root -name ksp -type f | head -1)
@@ -90,9 +94,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             cmake make g++ perl pkg-config dpkg-dev rpm
           if [[ "${{ matrix.pkg }}" == deb ]]; then
-            cargo install cargo-deb --locked
+            cargo install cargo-deb --locked --debug
           else
-            cargo install cargo-generate-rpm --locked
+            cargo install cargo-generate-rpm --locked --debug
           fi
 
       - name: Build the .deb

@@ -26,3 +26,7 @@ rpassword = "7"
 libc = "0.2"
 keyspout-core = { path = "crates/keyspout-core" }
 keyspout-store = { path = "crates/keyspout-store" }
+
+[profile.dist]
+inherits = "release"
+lto = "thin"

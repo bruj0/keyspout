@@ -19,7 +19,6 @@ jobs:
       - run: target/release/ksp --version
   plan:
     needs: gate
-    # Manual runs only plan and build private review artifacts.
     # A push to `main` runs the gate to seed the build cache, and nothing else.
     #
     # Without this condition `plan` ran on a `main` push and failed:
@@ -199,7 +198,7 @@ jobs:
       - name: Install cargo-cyclonedx
         # Installed once per job, before the SBOM step, so a matrix that builds
         # several targets does not compile it several times.
-        run: cargo install cargo-cyclonedx --locked
+        run: cargo install cargo-cyclonedx --locked --debug
 
       - name: Build artifacts
         run: |
@@ -390,13 +389,13 @@ jobs:
             runner: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
           - name: linux-aarch64
-            runner: ubuntu-22.04-arm
+            runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
           - name: linux-x86_64-musl
             runner: ubuntu-22.04
             target: x86_64-unknown-linux-musl
           - name: linux-aarch64-musl
-            runner: ubuntu-22.04-arm
+            runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-musl
           - name: macos-aarch64
             runner: macos-15
