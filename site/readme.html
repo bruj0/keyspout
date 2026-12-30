@@ -1,18 +1,18 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>README · Keyspout</title><link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg"><header><nav><a class="brand" href="index.html"><img src="mark.svg" alt="">Keyspout</a><a href="index.html" class="">Overview</a><a href="docs/index.html" class="">Docs</a><a href="readme.html" class="active">README</a><a class="btn" href="docs/index.html#start">Get started →</a></nav></header><main class="read"><div class="bar">bruj0 / keyspout &nbsp; · &nbsp; README.md<a href="README.md">Source ↗</a></div><div align="center">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Give one agent a time-limited secret with Keyspout. Choose Personal or Protected mode and follow the CLI and local UI guides."><title>README · Keyspout</title><link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg"></head><body><header><nav><a class="brand" href="index.html"><img src="mark.svg" alt="">Keyspout</a><a href="index.html" class="">Overview</a><a href="docs/index.html" class="">Docs</a><a href="readme.html" class="active">README</a><a class="btn" href="docs/index.html#start">Get started →</a></nav></header><main class="read"><div class="bar">bruj0 / keyspout &nbsp; · &nbsp; README.md<a href="README.md">Source ↗</a></div><div align="center">
 <img src="mark.svg" width="72" alt="">
 <h1>Keyspout</h1>
 <p><strong>Give one agent one secret for one run.</strong></p>
 <p>A local vault and a command-line tool for macOS.</p>
-<p><a href="docs/index.html">Get started</a> · <a href="index.html">See the walkthrough</a> · <a href="docs/index.html#install">Releases</a></p>
+<p><a href="docs/index.html">Get started</a> · <a href="index.html">See the walkthrough</a> · <a href="docs/index.html#binary">Install guide</a></p>
 </div>
 <p><img src="requests.png" alt="Protected mode with sample requests in the Keyspout account" /></p>
 <h2 id="contents">Contents</h2>
 <p><a href="#quick-start">Quick start</a> · <a href="#platforms">Platforms</a> · <a href="#integrations">Integrations</a> · <a href="#why-keyspout">Why Keyspout</a> · <a href="#how-it-works">How it works</a> · <a href="#cli-reference">CLI reference</a> · <a href="#upgrading">Upgrading</a> · <a href="#development">Development</a> · <a href="#security">Security</a> · <a href="#license">License</a></p>
 <h2 id="quick-start">Quick start</h2>
 <blockquote>
-<p>Preview for a fresh account. The next release is in review. If you have Keyspout v1, keep your current installation and vault intact.</p>
+<p>Private beta for a fresh macOS account. If you have Keyspout v1, keep your current installation and vault intact.</p>
 </blockquote>
-<p>After you install the new system binary, check which copy your shell uses. Use a fresh account on a Mac without an existing Protected setup.</p>
+<p>After you <a href="docs/index.html#binary">install the beta binary</a>, check which copy your shell uses. Use a fresh account on a Mac without an existing Protected setup.</p>
 <pre><code class="language-sh">command -v ksp
 ksp --version
 ksp install --agent cursor
@@ -80,12 +80,12 @@ ksp share API_KEY --with cursor --for 1h --uses 1
 <h2 id="upgrading">Upgrading</h2>
 <p>Keep a separate backup of your v1 vault. Wait for a tested migration guide before pointing a new binary at existing data.</p>
 <h2 id="development">Development</h2>
-<p>The Rust workspace separates token rules in <code>keyspout-core</code>, storage in <code>keyspout-store</code> and commands in <code>keyspout-cli</code>. The local interface lives in <code>web/</code>.</p>
-<pre><code class="language-sh">cargo build --locked --release -p keyspout-cli
+<p>The Rust workspace separates token rules in <code>keyspout-core</code>, storage in <code>keyspout-store</code> and commands in <code>ksp</code>. The local interface lives in <code>web/</code>.</p>
+<pre><code class="language-sh">cargo build --locked --release -p ksp
 cargo test --workspace &lt; /dev/null
 </code></pre>
 <h2 id="security">Security</h2>
 <p>A child can print or save a value. Expiry cannot recall a copy. Only run commands you trust. Report vulnerabilities privately. Keep credentials and vault files out of reports.</p>
 <h2 id="license">License</h2>
-<p>The workspace declares MIT. Check the release license before redistribution.</p>
-</main><footer><span>Keyspout · Design preview</span><a href="docs/index.html">Documentation</a><a href="readme.html">README</a><a href="index.html">Overview ↑</a></footer><script src="review.js"></script></html>
+<p>Keyspout uses the MIT License.</p>
+</main><footer><span>Keyspout · v2.0.0-beta.1</span><a href="docs/index.html">Documentation</a><a href="readme.html">README</a><a href="index.html">Overview ↑</a></footer><script src="site.js"></script></body></html>

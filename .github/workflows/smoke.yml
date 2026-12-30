@@ -1,0 +1,149 @@
+name: Native checks
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      run:
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    name: smoke (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - name: linux-aarch64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - name: linux-x86_64-musl
+            runner: ubuntu-22.04
+            target: x86_64-unknown-linux-musl
+          - name: linux-aarch64-musl
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - name: macos-aarch64
+            runner: macos-15
+            target: aarch64-apple-darwin
+          - name: macos-x86_64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run }}
+          pattern: artifacts-build-local-*
+          path: target/distrib/
+          merge-multiple: true
+
+      - name: Extract the archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The checksum file is excluded explicitly, not by luck of ordering.
+          #
+          # `*.tar.*` matches both `…tar.xz` and `…tar.xz.sha256`, and `head -1`
+          # takes the first match `find` emits — which was the checksum. The step
+          # then ran `tar -xf` on a 103-byte text file and failed with
+          # "This does not look like a tar archive" on all six platforms.
+          #
+          # `! -name "*.sha256"` states the intent. Relying on the archive sorting
+          # first would work until a target name changed the order.
+          archive=$(find target/distrib \
+            -name "ksp-*${{ matrix.target }}*.tar.*" \
+            ! -name "*.sha256" | head -1)
+          if [ -z "$archive" ]; then
+            echo "::error::no archive for ${{ matrix.target }}"; exit 1
+          fi
+          (cd target/distrib && shasum -a 256 -c "$(basename "$archive").sha256")
+          echo "archive: $archive"
+          mkdir -p /tmp/ksp-smoke
+          tar -xf "$archive" -C /tmp/ksp-smoke
+          bin=$(find /tmp/ksp-smoke -name ksp -type f | head -1)
+          chmod +x "$bin"
+          echo "KSP_BIN=$bin" >> "$GITHUB_ENV"
+
+      - name: The binary executes and reports the tag's version
+        shell: bash
+        run: |
+          set -euo pipefail
+          got=$("$KSP_BIN" --version)
+          want="ksp ${{ inputs.tag }}"
+          want="${want/ksp v/ksp }"
+          echo "got:  $got"
+          echo "want: $want"
+          if [ "$got" != "$want" ]; then
+            echo "::error::version mismatch: the tag and Cargo.toml disagree"
+            exit 1
+          fi
+
+      - name: The command surface is intact
+        shell: bash
+        run: |
+          set -euo pipefail
+          help=$("$KSP_BIN" --help)
+          for cmd in install secret share run status; do
+            if ! printf '%s' "$help" | grep -qE "^[[:space:]]+${cmd}[[:space:]]"; then
+              echo "::error::the release binary has no '$cmd' command"; exit 1
+            fi
+          done
+
+      - name: Check a fresh vault directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          empty=$(mktemp -d)
+          code=0
+          KSP_HOME="$empty" "$KSP_BIN" status > "$RUNNER_TEMP/status.log" 2>&1 || code=$?
+          test "$code" = 1
+          grep -F 'not set up' "$RUNNER_TEMP/status.log"
+          test ! -f "$empty/vault.json"
+
+      - name: The static build is static
+        if: contains(matrix.target, 'musl')
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The property is "no shared-library dependencies", tested directly.
+          #
+          # This used to grep `ldd` output for one of two phrases, and the musl
+          # runner printed a third — `statically linked` — so a correctly static
+          # binary failed the check on both musl targets. Enumerating another
+          # program's wording is how that happens: `ldd` also exits non-zero for
+          # a static binary, so `set -e` and the pipeline both had to be reasoned
+          # about at once.
+          #
+          # A static ELF has no `NEEDED` entries in its dynamic section. Measured
+          # both ways in the Linux VM: a `gcc -static` binary reports 0, and
+          # `/usr/bin/readelf` reports 6.
+          #
+          # `readelf` comes from binutils, which a minimal runner image may not
+          # carry. It is installed here rather than assumed, because a missing tool
+          # would make `grep -c` count zero and the check would pass while testing
+          # nothing.
+          if ! command -v readelf > /dev/null 2>&1; then
+            sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30
+            sudo apt-get install -y --no-install-recommends binutils
+          fi
+          needed=$(readelf -d "$KSP_BIN" 2>/dev/null | grep -c NEEDED || true)
+          if [ "$needed" -ne 0 ]; then
+            echo "::error::the musl build links $needed shared libraries"
+            readelf -d "$KSP_BIN" | grep NEEDED || true
+            exit 1
+          fi
+          echo "no shared-library dependencies: this binary is static"

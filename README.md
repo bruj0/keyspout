@@ -8,7 +8,7 @@
 
 A local vault and a command-line tool for macOS.
 
-[Get started](https://bruj0.net/keyspout/docs/) · [See the walkthrough](https://bruj0.net/keyspout/) · [Releases](https://github.com/bruj0/keyspout/releases)
+[Get started](site/docs/index.html) · [See the walkthrough](site/index.html) · [Releases](https://github.com/bruj0/keyspout/releases)
 
 </div>
 
@@ -20,9 +20,9 @@ A local vault and a command-line tool for macOS.
 
 ## Quick start
 
-> Preview for a fresh account. The next release is in review. If you have Keyspout v1, keep your current installation and vault intact.
+> Private beta for a fresh macOS account. If you have Keyspout v1, keep your current installation and vault intact.
 
-After you install the new system binary, check which copy your shell uses. Use a fresh account on a Mac without an existing Protected setup.
+After you [install the beta binary](site/docs/index.html#binary), check which copy your shell uses. Use a fresh account on a Mac without an existing Protected setup.
 
 ```sh
 command -v ksp
@@ -68,7 +68,7 @@ Personal mode shares an account with the agent. Protected mode keeps the vault u
 
 ### Demo
 
-Open `ksp ui` in the vault account to review requests. [Walk through both roles](https://bruj0.net/keyspout/docs/#protected).
+Open `ksp ui` in the vault account to review requests. [Walk through both roles](site/docs/index.html#protected).
 
 ## CLI reference
 
@@ -88,10 +88,10 @@ Keep a separate backup of your v1 vault. Wait for a tested migration guide befor
 
 ## Development
 
-The Rust workspace separates token rules in `keyspout-core`, storage in `keyspout-store` and commands in `keyspout-cli`. The local interface lives in `web/`.
+The Rust workspace separates token rules in `keyspout-core`, storage in `keyspout-store` and commands in `ksp`. The local interface lives in `web/`.
 
 ```sh
-cargo build --locked --release -p keyspout-cli
+cargo build --locked --release -p ksp
 cargo test --workspace < /dev/null
 ```
 
@@ -101,4 +101,4 @@ A child can print or save a value. Expiry cannot recall a copy. Only run command
 
 ## License
 
-The workspace declares MIT. Check the release license before redistribution.
+Keyspout uses the [MIT License](LICENSE).

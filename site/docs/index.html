@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Docs · Keyspout</title><link rel="stylesheet" href="../style.css"><link rel="icon" href="../mark.svg"><header><nav><a class="brand" href="../index.html"><img src="../mark.svg" alt="">Keyspout</a><a href="../index.html" class="">Overview</a><a href="../docs/index.html" class="active">Docs</a><a href="../readme.html" class="">README</a><a class="btn" href="../docs/index.html#start">Get started →</a></nav></header><main class="layout"><aside><div><input type="search" placeholder="Find a guide     /" aria-label="Find a guide"><div class="filters"><button class="chip active">All</button><button class="chip">Personal</button><button class="chip">Protected</button></div><section><strong>Quickstarts</strong><a href="#start" data-mode="both">Get started</a>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Give one agent a time-limited secret with Keyspout. Choose Personal or Protected mode and follow the CLI and local UI guides."><title>Docs · Keyspout</title><link rel="stylesheet" href="../style.css"><link rel="icon" href="../mark.svg"></head><body><header><nav><a class="brand" href="../index.html"><img src="../mark.svg" alt="">Keyspout</a><a href="../index.html" class="">Overview</a><a href="../docs/index.html" class="active">Docs</a><a href="../readme.html" class="">README</a><a class="btn" href="../docs/index.html#start">Get started →</a></nav></header><main class="layout"><aside><div><input type="search" placeholder="Find a guide     /" aria-label="Find a guide"><div class="filters"><button class="chip active">All</button><button class="chip">Personal</button><button class="chip">Protected</button></div><section><strong>Quickstarts</strong><a href="#start" data-mode="both">Get started</a>
+<a href="#binary" data-mode="both">Install the binary</a>
 <a href="#install" data-mode="personal">Personal · CLI</a>
 <a href="#personal-ui" data-mode="personal">Personal · UI</a>
 <a href="#protected-cli" data-mode="protected">Protected · CLI</a>
@@ -35,7 +36,33 @@
 <section class="mode"><img src="../manual/personal/personal-import-source.png" alt=""><div><small>One account</small><h2>Personal</h2><p>You and your agents share an account. Start here to try Keyspout with a test secret.</p><div class="choices"><a href="#install">CLI quickstart →</a><a href="#personal-ui">UI quickstart →</a></div></div></section>
 <section class="mode"><img src="screens/keyspout-06-review-detail.png" alt=""><div><small>Two accounts</small><h2>Protected</h2><p>The Operator requests a secret. The Keyspout account reviews each request and decides what to share.</p><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div></div></section>
 </div>
+<p class="hint">First time here? <a href="#binary">Install the macOS binary →</a></p>
 <h2>Already set up?</h2><p><a href="#before">Open your local UI →</a> &nbsp; · &nbsp; <a href="#operator-cli">Operator CLI →</a> &nbsp; · &nbsp; <a href="#keyspout-cli">Keyspout CLI →</a></p>
+</section>
+<section class="guide" id="binary" hidden>
+<small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small>
+<h1>Install the binary</h1>
+<p>Use a fresh macOS test account for this beta. Keep v1 data separate. Both Protected accounts need the same system copy of <code>ksp</code>.</p>
+<h2>Choose your Mac</h2>
+<p>Run <code>uname -m</code>. For <code>arm64</code> use <code>ksp-aarch64-apple-darwin.tar.xz</code>. For <code>x86_64</code> use <code>ksp-x86_64-apple-darwin.tar.xz</code>.</p>
+<p>Download the archive and its matching <code>.sha256</code> from the private beta draft. Verify the checksum against the review manifest before unpacking. This beta uses unsigned macOS binaries.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>case "$(uname -m)" in
+  arm64) cpu=aarch64 ;;
+  x86_64) cpu=x86_64 ;;
+esac
+archive="ksp-$cpu-apple-darwin.tar.xz"
+shasum -a 256 "$archive"</pre></div>
+<p>Stop if the digest differs. Extract into a fresh directory, then run the version check.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>review_dir=$(mktemp -d)
+tar -xf "$archive" -C "$review_dir"
+"$review_dir/ksp-$cpu-apple-darwin/ksp" --version</pre></div>
+<p>Expect <code>ksp 2.0.0-beta.1</code>. If macOS blocks execution, stop and check the build with the owner.</p>
+<h2>Install once as the administrator</h2>
+<p>First check whether <code>ksp</code> already exists. Keep existing installations on a separate machine. On a clean Mac, use a separate administrator account to install the verified binary. Neither Protected account may modify the binary or its parent directories.</p>
+<div class="block"><div class="bar">Administrator<button>Copy</button></div><pre>sudo install -d -m 0755 /usr/local/bin
+sudo install -m 0755 "$review_dir/ksp-$cpu-apple-darwin/ksp" /usr/local/bin/ksp</pre></div>
+<h2>Configure your account</h2><p>Sign in as the vault owner. Run <code>ksp install</code> in the guide for your mode.</p>
+<div class="choices"><a href="#install">Personal CLI →</a><a href="#protected-cli">Protected CLI →</a><a href="#start">Compare modes →</a></div>
 </section>
 <section class="guide" id="setup" hidden><small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small><h1>ksp setup</h1>
 <p>For a first install, use <code>ksp install</code>. It already runs setup when needed. Use <code>ksp setup</code> separately when creating a fresh vault after a reset. Run it as the vault owner.</p>
@@ -63,7 +90,7 @@
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>ksp setup --help</pre></div></section>
 <section class="guide" id="install" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Personal CLI quickstart</h1>
 <p>Set up a vault, give one agent a test secret and check that the agent can use it without printing it.</p>
-<blockquote>Use a fresh account on a Mac without an existing Protected setup. Install the new system binary first. Keep your v1 vault separate during this preview.</blockquote>
+<blockquote>Use a fresh account on a Mac without an existing Protected setup. First, <a href="#binary">install the beta binary</a>. Keep your v1 vault separate during this beta.</blockquote>
 <h2><b>1</b>Set up your vault</h2><p>Check the binary path and version. Run <code>ksp install</code> to save your settings and create the vault if needed. It keeps existing vaults intact.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>command -v ksp
 ksp --version</pre></div>
@@ -92,7 +119,7 @@ ksp --version</pre></div>
 <h2>Try Protected mode</h2><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div>
 </section>
 <section class="guide" id="protected-cli" hidden><small id="accounts">Docs &nbsp; / &nbsp; <b>Protected</b></small><h1>Protected CLI quickstart</h1>
-<p>Use two standard macOS accounts. The vault belongs to <code>keyspout</code>. Replace <code>myuser</code> with the Operator’s short account name. Both must use the same system binary, which neither can modify. Sign in to each account separately.</p>
+<p><a href="#binary">Install the beta binary</a> once. Use two standard macOS accounts. The vault belongs to <code>keyspout</code>. Replace <code>myuser</code> with the Operator’s short account name. Both must use the same system binary, which neither can modify. Sign in to each account separately.</p>
 <h2><b>1</b>Set up both accounts</h2><p>Sign in as <strong>keyspout</strong>. Check the binary path, then run the installer. It saves the Operator name and sets up the vault if needed.</p>
 <div class="block"><div class="bar">Keyspout<button>Copy</button></div><pre>command -v ksp
 ksp install --operator myuser</pre></div>
@@ -284,17 +311,17 @@ service and is never stored by the browser.</li>
 the system sweep job.</li>
 <li>Select <strong>Set up vault</strong>.</li>
 </ol>
-<p><a href="../manual/personal/personal-01-setup.png"><img src="../manual/personal/personal-01-setup.png" alt="Personal Setup form on a fresh vault" /></a></p>
+<p><a href="../manual/personal/personal-01-setup.png"><img loading="lazy" src="../manual/personal/personal-01-setup.png" alt="Personal Setup form on a fresh vault" /></a></p>
 <p>After setup succeeds the page shows <strong>Vault is set up</strong>. It does not overwrite
 an existing vault. Use the CLI for a second vault in another home.</p>
-<p><a href="../manual/personal/personal-02-setup-complete.png"><img src="../manual/personal/personal-02-setup-complete.png" alt="Personal Setup complete" /></a></p>
+<p><a href="../manual/personal/personal-02-setup-complete.png"><img loading="lazy" src="../manual/personal/personal-02-setup-complete.png" alt="Personal Setup complete" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#12-open-lock-and-unlock-the-vault">Lock and unlock →</a></div></section>
 <section class="guide" id="12-open-lock-and-unlock-the-vault" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Open, lock and unlock the vault</h1><p>Use the top-right <strong>Lock</strong> control to clear the session. Overview then shows
 the locked summary and the <strong>Unlock this vault</strong> card. Enter the vault password
 and select <strong>Unlock vault</strong>. While the vault is locked, you can still read <strong>Quickstarts</strong>.</p>
-<p><a href="../manual/personal/personal-03-locked.png"><img src="../manual/personal/personal-03-locked.png" alt="Personal Overview while locked" /></a></p>
-<p><a href="../manual/personal/personal-04-unlocked.png"><img src="../manual/personal/personal-04-unlocked.png" alt="Personal Overview after unlock" /></a></p>
+<p><a href="../manual/personal/personal-03-locked.png"><img loading="lazy" src="../manual/personal/personal-03-locked.png" alt="Personal Overview while locked" /></a></p>
+<p><a href="../manual/personal/personal-04-unlocked.png"><img loading="lazy" src="../manual/personal/personal-04-unlocked.png" alt="Personal Overview after unlock" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#13-read-the-overview-and-refresh-status">Overview and status →</a></div></section>
 <section class="guide" id="13-read-the-overview-and-refresh-status" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Read the Overview and refresh status</h1><p>Overview shows counts for secrets, agents and tokens, plus badges such as
@@ -304,10 +331,10 @@ and select <strong>Unlock vault</strong>. While the vault is locked, you can sti
 Sweeper. The sweep line names the interval and the last proof time. A scheduled
 job is not proof that a sweep ran. Expand <strong>Technical details</strong> for the full
 record.</p>
-<p><a href="../manual/personal/personal-05-status-refreshed.png"><img src="../manual/personal/personal-05-status-refreshed.png" alt="Personal Overview after refreshing status" /></a></p>
+<p><a href="../manual/personal/personal-05-status-refreshed.png"><img loading="lazy" src="../manual/personal/personal-05-status-refreshed.png" alt="Personal Overview after refreshing status" /></a></p>
 <p>At the end of a workflow the Overview shows the current secret and agent counts
 and the latest sweep proof.</p>
-<p><a href="../manual/personal/personal-19-overview-final.png"><img src="../manual/personal/personal-19-overview-final.png" alt="Personal Overview at the end of the walkthrough" /></a></p>
+<p><a href="../manual/personal/personal-19-overview-final.png"><img loading="lazy" src="../manual/personal/personal-19-overview-final.png" alt="Personal Overview at the end of the walkthrough" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#14-store-list-reveal-hide-and-remove-secrets">Manage secrets →</a></div></section>
 <section class="guide" id="14-store-list-reveal-hide-and-remove-secrets" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Store, list, reveal, hide and remove secrets</h1><p>Open <strong>Secrets</strong>. The store form appears above the vault list.</p>
@@ -317,17 +344,17 @@ and the latest sweep proof.</p>
 <li>Select <strong>Hide value</strong> or press Escape to return focus to Reveal. Switching windows, navigating away, filtering or locking also clears the value.</li>
 <li>Check the name in the <strong>Remove</strong> dialog before deleting every version. Copies may survive deletion.</li>
 </ol>
-<p><a href="../manual/personal/personal-07-secrets-list.png"><img src="../manual/personal/personal-07-secrets-list.png" alt="Personal Secrets list" /></a></p>
-<p><a href="../manual/personal/personal-08-secret-stored.png"><img src="../manual/personal/personal-08-secret-stored.png" alt="Personal secret stored" /></a></p>
-<p><a href="../manual/personal/personal-09-secret-revealed.png"><img src="../manual/personal/personal-09-secret-revealed.png" alt="Personal secret revealed" /></a></p>
-<p><a href="../manual/personal/personal-10-secret-hidden.png"><img src="../manual/personal/personal-10-secret-hidden.png" alt="Personal secret hidden" /></a></p>
-<p><a href="../manual/personal/personal-11-secret-removed.png"><img src="../manual/personal/personal-11-secret-removed.png" alt="Personal secret removed" /></a></p>
+<p><a href="../manual/personal/personal-07-secrets-list.png"><img loading="lazy" src="../manual/personal/personal-07-secrets-list.png" alt="Personal Secrets list" /></a></p>
+<p><a href="../manual/personal/personal-08-secret-stored.png"><img loading="lazy" src="../manual/personal/personal-08-secret-stored.png" alt="Personal secret stored" /></a></p>
+<p><a href="../manual/personal/personal-09-secret-revealed.png"><img loading="lazy" src="../manual/personal/personal-09-secret-revealed.png" alt="Personal secret revealed" /></a></p>
+<p><a href="../manual/personal/personal-10-secret-hidden.png"><img loading="lazy" src="../manual/personal/personal-10-secret-hidden.png" alt="Personal secret hidden" /></a></p>
+<p><a href="../manual/personal/personal-11-secret-removed.png"><img loading="lazy" src="../manual/personal/personal-11-secret-removed.png" alt="Personal secret removed" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#15-import-a-env-file-or-bitwarden-vault">Import .env or Bitwarden →</a></div></section>
 <section class="guide" id="15-import-a-env-file-or-bitwarden-vault" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Import a .env file or Bitwarden vault</h1><p>Open <strong>Import</strong> after unlocking. <strong>Choose source</strong> offers a file picker, a
 local path and <strong>Import from Bitwarden</strong>. If you see a previous file result,
 choose <strong>Import another file</strong> to see all three choices again.</p>
-<p><a href="../manual/personal/personal-import-source.png"><img src="../manual/personal/personal-import-source.png" alt="Personal Import with upload, path and Bitwarden options" /></a></p>
+<p><a href="../manual/personal/personal-import-source.png"><img loading="lazy" src="../manual/personal/personal-import-source.png" alt="Personal Import with upload, path and Bitwarden options" /></a></p>
 <h4 id="review-a-env-file">Review a <code>.env</code> file</h4>
 <ol>
 <li>Drop a file on <strong>Choose a .env file</strong> or use the file picker. For a file
@@ -351,8 +378,8 @@ for the CLI result. Choose <strong>View secrets</strong> or <strong>Import anoth
 </thead>
 <tbody>
 <tr>
-<td><img src="../manual/personal/personal-import-review.png" alt="Personal file name review before writing" /></td>
-<td><img src="../manual/personal/personal-import-result.png" alt="Personal import totals and next actions" /></td>
+<td><img loading="lazy" src="../manual/personal/personal-import-review.png" alt="Personal file name review before writing" /></td>
+<td><img loading="lazy" src="../manual/personal/personal-import-result.png" alt="Personal import totals and next actions" /></td>
 </tr>
 </tbody>
 </table></div>
@@ -379,7 +406,7 @@ to clear the variable from that shell.</p>
 <p>Unlock Keyspout and choose <strong>Import → Import from Bitwarden</strong>. Check that the
 dialog names the <strong>Personal</strong> vault. Choose <strong>Cancel</strong> or press Escape to
 leave without writing. Select <strong>Import passwords</strong> to proceed.</p>
-<p><a href="../manual/personal/personal-bw-confirm.png"><img src="../manual/personal/personal-bw-confirm.png" alt="Personal confirmation for all available Bitwarden login passwords" /></a></p>
+<p><a href="../manual/personal/personal-bw-confirm.png"><img loading="lazy" src="../manual/personal/personal-bw-confirm.png" alt="Personal confirmation for all available Bitwarden login passwords" /></a></p>
 </li>
 <li>
 <p>Read <strong>Bitwarden import complete</strong>. Expand <strong>Processed names including
@@ -418,8 +445,8 @@ unchanged items</strong> to check the names. <strong>View secrets</strong> opens
 </thead>
 <tbody>
 <tr>
-<td><img src="../manual/personal/personal-bw-result.png" alt="First Personal Bitwarden import" /></td>
-<td><img src="../manual/personal/personal-bw-repeat.png" alt="Repeat import with zero new writes" /></td>
+<td><img loading="lazy" src="../manual/personal/personal-bw-result.png" alt="First Personal Bitwarden import" /></td>
+<td><img loading="lazy" src="../manual/personal/personal-bw-repeat.png" alt="Repeat import with zero new writes" /></td>
 </tr>
 </tbody>
 </table></div>
@@ -456,8 +483,8 @@ metadata and the fingerprint.</li>
 stops future shares. Tokens already issued keep working until their own
 expiry.</li>
 </ol>
-<p><a href="../manual/personal/personal-12-agent-added.png"><img src="../manual/personal/personal-12-agent-added.png" alt="Personal agent added" /></a></p>
-<p><a href="../manual/personal/personal-18-agent-removed.png"><img src="../manual/personal/personal-18-agent-removed.png" alt="Personal agent removed" /></a></p>
+<p><a href="../manual/personal/personal-12-agent-added.png"><img loading="lazy" src="../manual/personal/personal-12-agent-added.png" alt="Personal agent added" /></a></p>
+<p><a href="../manual/personal/personal-18-agent-removed.png"><img loading="lazy" src="../manual/personal/personal-18-agent-removed.png" alt="Personal agent removed" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#17-create-a-share-inspect-tokens-revoke-and-use-the-token-list">Share and revoke →</a></div></section>
 <section class="guide" id="17-create-a-share-inspect-tokens-revoke-and-use-the-token-list" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Create a share, inspect tokens, revoke and use the token list</h1><p>Open <strong>Shares</strong> to write a sealed token for one agent.</p>
@@ -469,13 +496,13 @@ are provided), uses and optional output path.</li>
 <li><strong>Run</strong> fills in the selected token and agent. Expired tokens disable Run, Copy and Revoke.</li>
 <li>Choose <strong>Revoke</strong> on a row or supply a path in the revoke form. Check the name, agent and path. <strong>Cancel</strong> keeps the token. <strong>Revoke token</strong> removes the local file. Existing copies may work until expiry.</li>
 </ol>
-<p><a href="../manual/personal/personal-13-share-created.png"><img src="../manual/personal/personal-13-share-created.png" alt="Personal share created" /></a></p>
-<p><a href="../manual/personal/personal-20-token-inspect.png"><img src="../manual/personal/personal-20-token-inspect.png" alt="Personal token inspected from the list" /></a></p>
-<p><a href="../manual/personal/personal-21-run-selected.png"><img src="../manual/personal/personal-21-run-selected.png" alt="Personal run view filled from the selected token" /></a></p>
-<p><a href="../manual/personal/personal-22-revoke-selected.png"><img src="../manual/personal/personal-22-revoke-selected.png" alt="Personal token revoked from the selected row" /></a></p>
-<p><a href="../manual/personal/personal-revoke-confirm.png"><img src="../manual/personal/personal-revoke-confirm.png" alt="Review a revocation" /></a></p>
-<p><a href="../manual/personal/personal-expired.png"><img src="../manual/personal/personal-expired.png" alt="Expired token" /></a></p>
-<p><a href="../manual/personal/personal-15-revoked.png"><img src="../manual/personal/personal-15-revoked.png" alt="Personal token revoked by path" /></a></p>
+<p><a href="../manual/personal/personal-13-share-created.png"><img loading="lazy" src="../manual/personal/personal-13-share-created.png" alt="Personal share created" /></a></p>
+<p><a href="../manual/personal/personal-20-token-inspect.png"><img loading="lazy" src="../manual/personal/personal-20-token-inspect.png" alt="Personal token inspected from the list" /></a></p>
+<p><a href="../manual/personal/personal-21-run-selected.png"><img loading="lazy" src="../manual/personal/personal-21-run-selected.png" alt="Personal run view filled from the selected token" /></a></p>
+<p><a href="../manual/personal/personal-22-revoke-selected.png"><img loading="lazy" src="../manual/personal/personal-22-revoke-selected.png" alt="Personal token revoked from the selected row" /></a></p>
+<p><a href="../manual/personal/personal-revoke-confirm.png"><img loading="lazy" src="../manual/personal/personal-revoke-confirm.png" alt="Review a revocation" /></a></p>
+<p><a href="../manual/personal/personal-expired.png"><img loading="lazy" src="../manual/personal/personal-expired.png" alt="Expired token" /></a></p>
+<p><a href="../manual/personal/personal-15-revoked.png"><img loading="lazy" src="../manual/personal/personal-15-revoked.png" alt="Personal token revoked by path" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#18-run-a-command-with-a-token">Run a command →</a></div></section>
 <section class="guide" id="18-run-a-command-with-a-token" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Run a command with a token</h1><p>Open <strong>Run</strong> to deliver a shared secret to a child process through its
@@ -485,7 +512,7 @@ and output. A successful run consumes one use.</p>
 <p>You can also open the form from a token in the Shares list, as shown in section
 1.7. The outcome below shows the child receiving the shared value and the token
 remaining uses decreasing.</p>
-<p><a href="../manual/personal/personal-14-run.png"><img src="../manual/personal/personal-14-run.png" alt="Personal run result" /></a></p>
+<p><a href="../manual/personal/personal-14-run.png"><img loading="lazy" src="../manual/personal/personal-14-run.png" alt="Personal run result" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#19-maintenance-sweep-reset-and-limits">Maintenance and reset →</a></div></section>
 <section class="guide" id="19-maintenance-sweep-reset-and-limits" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Maintenance: sweep, reset and limits</h1><p>Open <strong>Maintenance</strong>.</p>
@@ -499,22 +526,22 @@ If verification fails, stop and check the backup destination.</li>
 Fill in the Setup form and choose <strong>Set up fresh vault</strong>. Check <strong>Personal vault ready</strong>
 on Overview. Enroll agents again and import the secrets you need.</li>
 </ul>
-<p><a href="../manual/personal/personal-16-sweep.png"><img src="../manual/personal/personal-16-sweep.png" alt="Personal sweep result" /></a></p>
-<p><a href="../manual/personal/personal-28-reset-refused.png"><img src="../manual/personal/personal-28-reset-refused.png" alt="Personal reset refused for a wrong phrase" /></a></p>
-<p><a href="../manual/personal/personal-29-reset-setup.png"><img src="../manual/personal/personal-29-reset-setup.png" alt="Verified backup and fresh setup" /></a></p>
-<p><a href="../manual/personal/personal-29-reset-fresh.png"><img src="../manual/personal/personal-29-reset-fresh.png" alt="Personal fresh vault after reset" /></a></p>
+<p><a href="../manual/personal/personal-16-sweep.png"><img loading="lazy" src="../manual/personal/personal-16-sweep.png" alt="Personal sweep result" /></a></p>
+<p><a href="../manual/personal/personal-28-reset-refused.png"><img loading="lazy" src="../manual/personal/personal-28-reset-refused.png" alt="Personal reset refused for a wrong phrase" /></a></p>
+<p><a href="../manual/personal/personal-29-reset-setup.png"><img loading="lazy" src="../manual/personal/personal-29-reset-setup.png" alt="Verified backup and fresh setup" /></a></p>
+<p><a href="../manual/personal/personal-29-reset-fresh.png"><img loading="lazy" src="../manual/personal/personal-29-reset-fresh.png" alt="Personal fresh vault after reset" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#110-team">Team →</a></div></section>
 <section class="guide" id="110-team" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Team</h1><p>Open <strong>Team</strong> to ask the CLI for team trust. Team trust is not part of this
 release. The page shows the CLI refusal sentence, which explains that how one
 member trusts another member's agent key is still open.</p>
-<p><a href="../manual/personal/personal-17-team-refused.png"><img src="../manual/personal/personal-17-team-refused.png" alt="Personal team refusal" /></a></p>
+<p><a href="../manual/personal/personal-17-team-refused.png"><img loading="lazy" src="../manual/personal/personal-17-team-refused.png" alt="Personal team refusal" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#21-overview-and-refresh">Overview and status →</a></div></section>
 <section class="guide" id="21-overview-and-refresh" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Overview and refresh</h1><p><a href="#operator-cli">Operator CLI workflows →</a></p><p>Check the binding, accounts and vault ID. <strong>Read status</strong> checks the account
 binding. <strong>Read catalog</strong> reloads public names and approved enrollments.
 Use <strong>Refresh</strong> to update the whole page after the other account acts.</p>
-<p><a href="../manual/operator/operator-01-overview.png"><img src="../manual/operator/operator-01-overview.png" alt="Protected Operator Overview" /></a></p>
+<p><a href="../manual/operator/operator-01-overview.png"><img loading="lazy" src="../manual/operator/operator-01-overview.png" alt="Protected Operator Overview" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#22-agents-and-enrollment-dialog">Enroll an agent →</a></div></section>
 <section class="guide" id="22-agents-and-enrollment-dialog" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Agents and enrollment dialog</h1><ol>
@@ -554,9 +581,9 @@ after approval. An approved agent can open <strong>New signed request</strong> f
 </table></div>
 <p>Select an agent row to see both full fingerprints. Compare the full values
 before you sign. On narrow screens the list keeps the name and state visible.</p>
-<p><a href="screens/operator-02-agents.png"><img src="screens/operator-02-agents.png" alt="Protected Operator Agents" /></a></p>
-<p><a href="screens/operator-03-enroll-dialog.png"><img src="screens/operator-03-enroll-dialog.png" alt="Protected Operator enroll dialog" /></a></p>
-<p><a href="screens/operator-04-agent-enrolled.png"><img src="screens/operator-04-agent-enrolled.png" alt="Protected Operator pending enrollment" /></a></p>
+<p><a href="screens/operator-02-agents.png"><img loading="lazy" src="screens/operator-02-agents.png" alt="Protected Operator Agents" /></a></p>
+<p><a href="screens/operator-03-enroll-dialog.png"><img loading="lazy" src="screens/operator-03-enroll-dialog.png" alt="Protected Operator enroll dialog" /></a></p>
+<p><a href="screens/operator-04-agent-enrolled.png"><img loading="lazy" src="screens/operator-04-agent-enrolled.png" alt="Protected Operator pending enrollment" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#23-requests-create-restore-search-and-filter">Sign a request →</a></div></section>
 <section class="guide" id="23-requests-create-restore-search-and-filter" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Requests: create, restore, search and filter</h1><ol>
@@ -576,7 +603,7 @@ After approval, select <strong>Refresh enrollment status</strong>.</p>
 to <code>1</code>. Change either limit if needed. Check the secret, agent and limits
 in the summary before you select <strong>Sign request</strong>. <strong>Cancel</strong> or Escape
 closes the form without signing.</p>
-<p><a href="screens/operator-06-new-request-dialog.png"><img src="screens/operator-06-new-request-dialog.png" alt="New signed request with an approved agent, one hour and one use" /></a></p>
+<p><a href="screens/operator-06-new-request-dialog.png"><img loading="lazy" src="screens/operator-06-new-request-dialog.png" alt="New signed request with an approved agent, one hour and one use" /></a></p>
 </li>
 <li>
 <p>In <strong>My requests</strong>, select the new row. Check the request ID before sharing
@@ -628,11 +655,11 @@ the selected request until you get a fresh result.</p>
 <p>Choose <strong>all</strong> to clear the state restriction. The detail pane shows the
 steps <strong>Signed → Approved → Fetched → Run</strong>. Use the message below the steps
 to see what you can do now.</p>
-<p><a href="screens/operator-05-requests.png"><img src="screens/operator-05-requests.png" alt="Protected Operator Requests list" /></a></p>
-<p><a href="screens/operator-07-request-created.png"><img src="screens/operator-07-request-created.png" alt="Protected Operator request created" /></a></p>
-<p><a href="screens/operator-08-requests-restored.png"><img src="screens/operator-08-requests-restored.png" alt="Protected Operator request list restored after reload" /></a></p>
-<p><a href="screens/operator-09-search-empty.png"><img src="screens/operator-09-search-empty.png" alt="Protected Operator request search empty state" /></a></p>
-<p><a href="screens/operator-10-state-filter.png"><img src="screens/operator-10-state-filter.png" alt="Protected Operator pending state filter" /></a></p>
+<p><a href="screens/operator-05-requests.png"><img loading="lazy" src="screens/operator-05-requests.png" alt="Protected Operator Requests list" /></a></p>
+<p><a href="screens/operator-07-request-created.png"><img loading="lazy" src="screens/operator-07-request-created.png" alt="Protected Operator request created" /></a></p>
+<p><a href="screens/operator-08-requests-restored.png"><img loading="lazy" src="screens/operator-08-requests-restored.png" alt="Protected Operator request list restored after reload" /></a></p>
+<p><a href="screens/operator-09-search-empty.png"><img loading="lazy" src="screens/operator-09-search-empty.png" alt="Protected Operator request search empty state" /></a></p>
+<p><a href="screens/operator-10-state-filter.png"><img loading="lazy" src="screens/operator-10-state-filter.png" alt="Protected Operator pending state filter" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#24-review-an-approved-request-fetch-its-token-and-run-it">Fetch and run →</a></div></section>
 <section class="guide" id="24-review-an-approved-request-fetch-its-token-and-run-it" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Review an approved request, fetch its token and run it</h1><ol>
@@ -656,13 +683,13 @@ the target or leaving the view clears the result. If <code>env</code> prints onl
 <code>NAME=</code>, the assignment is empty. Check the version that Keyspout shared.
 Updating a secret does not change a token for an earlier version.</li>
 </ol>
-<p><a href="screens/operator-11-request-approved.png"><img src="screens/operator-11-request-approved.png" alt="Protected Operator approved request detail" /></a></p>
-<p><a href="screens/operator-12-fetch-dialog.png"><img src="screens/operator-12-fetch-dialog.png" alt="Protected Operator fetch confirmation dialog" /></a></p>
-<p><a href="screens/operator-13-request-fetched.png"><img src="screens/operator-13-request-fetched.png" alt="Protected Operator request fetched" /></a></p>
-<p><a href="screens/operator-14-run-view.png"><img src="screens/operator-14-run-view.png" alt="Run with the secret, agent and request ID on the selected token" /></a></p>
-<p><a href="screens/operator-token-details.png"><img src="screens/operator-token-details.png" alt="More info shows the full token path and approved limits" /></a></p>
-<p><a href="screens/operator-15-run-dialog.png"><img src="screens/operator-15-run-dialog.png" alt="Protected Operator run confirmation dialog" /></a></p>
-<p><a href="../manual/operator/operator-16-run-result.png"><img src="../manual/operator/operator-16-run-result.png" alt="Protected Operator run result" /></a></p>
+<p><a href="screens/operator-11-request-approved.png"><img loading="lazy" src="screens/operator-11-request-approved.png" alt="Protected Operator approved request detail" /></a></p>
+<p><a href="screens/operator-12-fetch-dialog.png"><img loading="lazy" src="screens/operator-12-fetch-dialog.png" alt="Protected Operator fetch confirmation dialog" /></a></p>
+<p><a href="screens/operator-13-request-fetched.png"><img loading="lazy" src="screens/operator-13-request-fetched.png" alt="Protected Operator request fetched" /></a></p>
+<p><a href="screens/operator-14-run-view.png"><img loading="lazy" src="screens/operator-14-run-view.png" alt="Run with the secret, agent and request ID on the selected token" /></a></p>
+<p><a href="screens/operator-token-details.png"><img loading="lazy" src="screens/operator-token-details.png" alt="More info shows the full token path and approved limits" /></a></p>
+<p><a href="screens/operator-15-run-dialog.png"><img loading="lazy" src="screens/operator-15-run-dialog.png" alt="Protected Operator run confirmation dialog" /></a></p>
+<p><a href="../manual/operator/operator-16-run-result.png"><img loading="lazy" src="../manual/operator/operator-16-run-result.png" alt="Protected Operator run result" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#25-settings-and-team">Settings and Team →</a></div></section>
 <section class="guide" id="25-settings-and-team" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Settings and Team</h1><p>Open <strong>Settings → Account and install</strong> to check the account and installation.
@@ -671,8 +698,8 @@ Under <strong>UI preferences</strong>, enter a <strong>Default command for Run</
 nonsecret arguments. Select <strong>Clear default</strong> to start with a blank command.</p>
 <p>Open the Team card under Settings and select <strong>Ask the CLI</strong> to show the team
 refusal. Team trust is not in this release, so no team trust is published.</p>
-<p><a href="../manual/operator/operator-17-settings.png"><img src="../manual/operator/operator-17-settings.png" alt="Protected Operator Settings preference" /></a></p>
-<p><a href="../manual/operator/operator-18-team-refusal.png"><img src="../manual/operator/operator-18-team-refusal.png" alt="Protected Operator team refusal" /></a></p>
+<p><a href="../manual/operator/operator-17-settings.png"><img loading="lazy" src="../manual/operator/operator-17-settings.png" alt="Protected Operator Settings preference" /></a></p>
+<p><a href="../manual/operator/operator-18-team-refusal.png"><img loading="lazy" src="../manual/operator/operator-18-team-refusal.png" alt="Protected Operator team refusal" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#31-unlock-lock-and-the-password-cache">Unlock the vault →</a></div></section>
 <section class="guide" id="31-unlock-lock-and-the-password-cache" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Unlock, lock and the password cache</h1><p><a href="#keyspout-cli">Keyspout CLI workflows →</a></p><p>The locked window shows only <strong>Unlock Keyspout</strong>. Enter the vault password
@@ -699,17 +726,17 @@ the timer expires or the service stops.</p>
 </table></div>
 <p>Lock and expiry remove the workspace. Unlock again to continue.
 When caching is off, Keyspout clears the password field as each action starts.</p>
-<p><a href="../manual/keyspout/keyspout-01-locked.png"><img src="../manual/keyspout/keyspout-01-locked.png" alt="Protected Keyspout locked" /></a></p>
-<p><a href="../manual/keyspout/keyspout-20-overview-unlocked.png"><img src="../manual/keyspout/keyspout-20-overview-unlocked.png" alt="Protected Keyspout Overview unlocked" /></a></p>
-<p><a href="../manual/keyspout/keyspout-03-cache-off.png"><img src="../manual/keyspout/keyspout-03-cache-off.png" alt="Protected Keyspout cache turned off" /></a></p>
-<p><a href="../manual/keyspout/keyspout-04-cache-settings.png"><img src="../manual/keyspout/keyspout-04-cache-settings.png" alt="Protected Keyspout cache setting saved" /></a></p>
-<p><a href="../manual/keyspout/keyspout-14-action-password.png"><img src="../manual/keyspout/keyspout-14-action-password.png" alt="Protected Keyspout password field with caching off" /></a></p>
-<p><a href="../manual/keyspout/keyspout-15-per-action-reveal.png"><img src="../manual/keyspout/keyspout-15-per-action-reveal.png" alt="Protected Keyspout per-action password reveal" /></a></p>
+<p><a href="../manual/keyspout/keyspout-01-locked.png"><img loading="lazy" src="../manual/keyspout/keyspout-01-locked.png" alt="Protected Keyspout locked" /></a></p>
+<p><a href="../manual/keyspout/keyspout-20-overview-unlocked.png"><img loading="lazy" src="../manual/keyspout/keyspout-20-overview-unlocked.png" alt="Protected Keyspout Overview unlocked" /></a></p>
+<p><a href="../manual/keyspout/keyspout-03-cache-off.png"><img loading="lazy" src="../manual/keyspout/keyspout-03-cache-off.png" alt="Protected Keyspout cache turned off" /></a></p>
+<p><a href="../manual/keyspout/keyspout-04-cache-settings.png"><img loading="lazy" src="../manual/keyspout/keyspout-04-cache-settings.png" alt="Protected Keyspout cache setting saved" /></a></p>
+<p><a href="../manual/keyspout/keyspout-14-action-password.png"><img loading="lazy" src="../manual/keyspout/keyspout-14-action-password.png" alt="Protected Keyspout password field with caching off" /></a></p>
+<p><a href="../manual/keyspout/keyspout-15-per-action-reveal.png"><img loading="lazy" src="../manual/keyspout/keyspout-15-per-action-reveal.png" alt="Protected Keyspout per-action password reveal" /></a></p>
 <p>Open <strong>Quickstarts</strong> to check the last decision. <strong>Review queue</strong> opens incoming
 requests. <strong>Read status</strong> updates the vault ID, agent counts and sweep history.
 If the page reports a staged restore or migration, open <strong>Recovery</strong> and check
 the destination before you continue.</p>
-<p><a href="../manual/keyspout/keyspout-02-unlocked.png"><img src="../manual/keyspout/keyspout-02-unlocked.png" alt="Protected Keyspout Overview after unlock and status" /></a></p>
+<p><a href="../manual/keyspout/keyspout-02-unlocked.png"><img loading="lazy" src="../manual/keyspout/keyspout-02-unlocked.png" alt="Protected Keyspout Overview after unlock and status" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#32-review-approve-and-deny-signed-requests">Review a request →</a></div></section>
 <section class="guide" id="32-review-approve-and-deny-signed-requests" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Review, approve and deny signed requests</h1><p>A cached unlock opens <strong>Requests</strong> when work is waiting. You can also choose
@@ -739,13 +766,13 @@ fetch the token. Denial issues no token. Both remove the pending row.</li>
 <p>If the review expires or the request changes, reload the queue and review
 the current record again. Changing the search clears the pinned review.
 On a narrow screen <strong>All requests</strong> takes you back to the list.</p>
-<p><a href="screens/keyspout-05-requests.png"><img src="screens/keyspout-05-requests.png" alt="Protected Keyspout pending requests" /></a></p>
-<p><a href="screens/keyspout-06-review-detail.png"><img src="screens/keyspout-06-review-detail.png" alt="Protected Keyspout review detail with pinned Record" /></a></p>
-<p><a href="screens/keyspout-07-approve-dialog.png"><img src="screens/keyspout-07-approve-dialog.png" alt="Protected Keyspout approve confirmation dialog" /></a></p>
-<p><a href="screens/keyspout-08-approved.png"><img src="screens/keyspout-08-approved.png" alt="Protected Keyspout request approved" /></a></p>
-<p><a href="screens/keyspout-09-deny-review.png"><img src="screens/keyspout-09-deny-review.png" alt="Protected Keyspout deny review detail" /></a></p>
-<p><a href="screens/keyspout-10-deny-dialog.png"><img src="screens/keyspout-10-deny-dialog.png" alt="Protected Keyspout deny confirmation dialog" /></a></p>
-<p><a href="screens/keyspout-11-denied.png"><img src="screens/keyspout-11-denied.png" alt="Protected Keyspout request denied" /></a></p>
+<p><a href="screens/keyspout-05-requests.png"><img loading="lazy" src="screens/keyspout-05-requests.png" alt="Protected Keyspout pending requests" /></a></p>
+<p><a href="screens/keyspout-06-review-detail.png"><img loading="lazy" src="screens/keyspout-06-review-detail.png" alt="Protected Keyspout review detail with pinned Record" /></a></p>
+<p><a href="screens/keyspout-07-approve-dialog.png"><img loading="lazy" src="screens/keyspout-07-approve-dialog.png" alt="Protected Keyspout approve confirmation dialog" /></a></p>
+<p><a href="screens/keyspout-08-approved.png"><img loading="lazy" src="screens/keyspout-08-approved.png" alt="Protected Keyspout request approved" /></a></p>
+<p><a href="screens/keyspout-09-deny-review.png"><img loading="lazy" src="screens/keyspout-09-deny-review.png" alt="Protected Keyspout deny review detail" /></a></p>
+<p><a href="screens/keyspout-10-deny-dialog.png"><img loading="lazy" src="screens/keyspout-10-deny-dialog.png" alt="Protected Keyspout deny confirmation dialog" /></a></p>
+<p><a href="screens/keyspout-11-denied.png"><img loading="lazy" src="screens/keyspout-11-denied.png" alt="Protected Keyspout request denied" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#33-agents-list-approve-enrollment-and-remove-enrollment">Approve enrollment →</a></div></section>
 <section class="guide" id="33-agents-list-approve-enrollment-and-remove-enrollment" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Agents: list, approve enrollment and remove enrollment</h1><p>Open <strong>Agents</strong>. The number beside <strong>Agents</strong> counts pending enrollments.
@@ -771,9 +798,9 @@ approval until a successful refresh.</p>
 <strong>Remove enrollment</strong> and confirm. Existing tokens may still work until
 expiry. Removal keeps the Operator's public request. It can appear under
 <strong>Pending</strong> again. Verify both keys before you approve it again.</p>
-<p><a href="../manual/keyspout/keyspout-21-agents.png"><img src="../manual/keyspout/keyspout-21-agents.png" alt="Protected Keyspout Agents list" /></a></p>
-<p><a href="../manual/keyspout/keyspout-22-agent-approved.png"><img src="../manual/keyspout/keyspout-22-agent-approved.png" alt="Protected Keyspout enrollment approved" /></a></p>
-<p><a href="../manual/keyspout/keyspout-23-agent-removed.png"><img src="../manual/keyspout/keyspout-23-agent-removed.png" alt="Protected Keyspout enrollment removed" /></a></p>
+<p><a href="../manual/keyspout/keyspout-21-agents.png"><img loading="lazy" src="../manual/keyspout/keyspout-21-agents.png" alt="Protected Keyspout Agents list" /></a></p>
+<p><a href="../manual/keyspout/keyspout-22-agent-approved.png"><img loading="lazy" src="../manual/keyspout/keyspout-22-agent-approved.png" alt="Protected Keyspout enrollment approved" /></a></p>
+<p><a href="../manual/keyspout/keyspout-23-agent-removed.png"><img loading="lazy" src="../manual/keyspout/keyspout-23-agent-removed.png" alt="Protected Keyspout enrollment removed" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#34-secrets-list-reveal-store-a-version-and-remove">Manage secrets →</a></div></section>
 <section class="guide" id="34-secrets-list-reveal-store-a-version-and-remove" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Secrets: list, reveal, store a version and remove</h1><p>Open <strong>Secrets</strong>. Use <strong>Refresh</strong> to list names if the cache is off.
@@ -810,11 +837,11 @@ target row. On a phone, read the label beside each icon. On a desktop, hover to 
 <p>With caching off, enter the vault password for each action. After a write,
 refresh the list before choosing another row. Use <a href="#35-import-env-files-and-bitwarden-logins">Import</a>
 to review names from a file or copy Bitwarden passwords.</p>
-<p><a href="../manual/keyspout/keyspout-24-secrets-list.png"><img src="../manual/keyspout/keyspout-24-secrets-list.png" alt="Protected Keyspout Secrets list" /></a></p>
-<p><a href="../manual/keyspout/keyspout-12-secret-revealed.png"><img src="../manual/keyspout/keyspout-12-secret-revealed.png" alt="Protected Keyspout secret revealed" /></a></p>
-<p><a href="../manual/keyspout/keyspout-13-secret-hidden.png"><img src="../manual/keyspout/keyspout-13-secret-hidden.png" alt="Protected Keyspout secret hidden" /></a></p>
-<p><a href="../manual/keyspout/keyspout-25-secret-stored.png"><img src="../manual/keyspout/keyspout-25-secret-stored.png" alt="Protected Keyspout secret stored" /></a></p>
-<p><a href="../manual/keyspout/keyspout-26-secret-removed.png"><img src="../manual/keyspout/keyspout-26-secret-removed.png" alt="Protected Keyspout secret removed" /></a></p>
+<p><a href="../manual/keyspout/keyspout-24-secrets-list.png"><img loading="lazy" src="../manual/keyspout/keyspout-24-secrets-list.png" alt="Protected Keyspout Secrets list" /></a></p>
+<p><a href="../manual/keyspout/keyspout-12-secret-revealed.png"><img loading="lazy" src="../manual/keyspout/keyspout-12-secret-revealed.png" alt="Protected Keyspout secret revealed" /></a></p>
+<p><a href="../manual/keyspout/keyspout-13-secret-hidden.png"><img loading="lazy" src="../manual/keyspout/keyspout-13-secret-hidden.png" alt="Protected Keyspout secret hidden" /></a></p>
+<p><a href="../manual/keyspout/keyspout-25-secret-stored.png"><img loading="lazy" src="../manual/keyspout/keyspout-25-secret-stored.png" alt="Protected Keyspout secret stored" /></a></p>
+<p><a href="../manual/keyspout/keyspout-26-secret-removed.png"><img loading="lazy" src="../manual/keyspout/keyspout-26-secret-removed.png" alt="Protected Keyspout secret removed" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#35-import-env-files-and-bitwarden-logins">Import .env or Bitwarden →</a></div></section>
 <section class="guide" id="35-import-env-files-and-bitwarden-logins" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Import .env files and Bitwarden logins</h1><p>Open <strong>Import</strong> in the <strong>Protected Keyspout app</strong>. The Operator can read
@@ -831,7 +858,7 @@ below. The button shows the count for your paste. To start over, choose
 <li>When <strong>Import complete</strong> appears, select <strong>Open secret list</strong>. A changed
 value creates a new version.</li>
 </ol>
-<p><a href="screens/keyspout-paste.png"><img src="screens/keyspout-paste.png" alt="Paste .env preview with two names and no values" /></a></p>
+<p><a href="screens/keyspout-paste.png"><img loading="lazy" src="screens/keyspout-paste.png" alt="Paste .env preview with two names and no values" /></a></p>
 <h4 id="import-a-env-file-into-the-protected-vault">Import a .env file into the Protected vault</h4>
 <div class="table"><table>
 <thead>
@@ -858,12 +885,12 @@ value creates a new version.</li>
 count. Editing a path clears the preview. If Keyspout refuses a path, check
 the filename and the Keyspout account’s access. After import, select
 <strong>Open secret list</strong> to check the result.</p>
-<p><a href="screens/keyspout-27-import.png"><img src="screens/keyspout-27-import.png" alt="File path selected under Choose a source" /></a></p>
-<p><a href="screens/keyspout-28-import-path-preview.png"><img src="screens/keyspout-28-import-path-preview.png" alt="Protected Keyspout path preview" /></a></p>
-<p><a href="screens/keyspout-29-import-path-imported.png"><img src="screens/keyspout-29-import-path-imported.png" alt="Protected Keyspout path import result" /></a></p>
-<p><a href="screens/keyspout-30-import-upload-preview.png"><img src="screens/keyspout-30-import-upload-preview.png" alt="Protected Keyspout upload preview" /></a></p>
-<p><a href="screens/keyspout-31-import-upload-committed.png"><img src="screens/keyspout-31-import-upload-committed.png" alt="Protected Keyspout upload import committed" /></a></p>
-<p><a href="screens/keyspout-32-import-refused.png"><img src="screens/keyspout-32-import-refused.png" alt="Protected Keyspout import refusal for a missing path" /></a></p>
+<p><a href="screens/keyspout-27-import.png"><img loading="lazy" src="screens/keyspout-27-import.png" alt="File path selected under Choose a source" /></a></p>
+<p><a href="screens/keyspout-28-import-path-preview.png"><img loading="lazy" src="screens/keyspout-28-import-path-preview.png" alt="Protected Keyspout path preview" /></a></p>
+<p><a href="screens/keyspout-29-import-path-imported.png"><img loading="lazy" src="screens/keyspout-29-import-path-imported.png" alt="Protected Keyspout path import result" /></a></p>
+<p><a href="screens/keyspout-30-import-upload-preview.png"><img loading="lazy" src="screens/keyspout-30-import-upload-preview.png" alt="Protected Keyspout upload preview" /></a></p>
+<p><a href="screens/keyspout-31-import-upload-committed.png"><img loading="lazy" src="screens/keyspout-31-import-upload-committed.png" alt="Protected Keyspout upload import committed" /></a></p>
+<p><a href="screens/keyspout-32-import-refused.png"><img loading="lazy" src="screens/keyspout-32-import-refused.png" alt="Protected Keyspout import refusal for a missing path" /></a></p>
 <h4 id="import-bitwarden-logins-into-the-protected-vault">Import Bitwarden logins into the Protected vault</h4>
 <ol>
 <li>
@@ -875,7 +902,7 @@ the filename and the Keyspout account’s access. After import, select
 <p>Choose <strong>Import → Bitwarden → Import from Bitwarden</strong>. Check the <strong>Protected</strong> destination
 and the warning about public names. Cancel if any login name must stay private.
 <strong>Import passwords</strong> copies all available login passwords.</p>
-<p><a href="../manual/keyspout/keyspout-bw-live-scope.png"><img src="../manual/keyspout/keyspout-bw-live-scope.png" alt="Protected Bitwarden confirmation with destination and public name warning" /></a></p>
+<p><a href="../manual/keyspout/keyspout-bw-live-scope.png"><img loading="lazy" src="../manual/keyspout/keyspout-bw-live-scope.png" alt="Protected Bitwarden confirmation with destination and public name warning" /></a></p>
 </li>
 <li>
 <p>Compare the <a href="#import-passwords-from-bitwarden">result counts</a> with the
@@ -893,9 +920,9 @@ the new versions. <strong>Import another</strong> starts another import.</p>
 </thead>
 <tbody>
 <tr>
-<td><img src="../manual/keyspout/keyspout-bw-live-first.png" alt="Protected import results" /></td>
-<td><img src="../manual/keyspout/keyspout-bw-live-repeat.png" alt="Unchanged logins on repeat" /></td>
-<td><img src="../manual/keyspout/keyspout-bw-live-secrets.png" alt="Protected list after import" /></td>
+<td><img loading="lazy" src="../manual/keyspout/keyspout-bw-live-first.png" alt="Protected import results" /></td>
+<td><img loading="lazy" src="../manual/keyspout/keyspout-bw-live-repeat.png" alt="Unchanged logins on repeat" /></td>
+<td><img loading="lazy" src="../manual/keyspout/keyspout-bw-live-secrets.png" alt="Protected list after import" /></td>
 </tr>
 </tbody>
 </table></div>
@@ -914,7 +941,7 @@ the computer running <code>ksp ui</code>.</p>
 <p>Choosing a path only fills the field. Restore and migration create a
 separate copy. The current vault stays active until you adopt the copy
 during setup. Old tokens and private keys stay inactive.</p>
-<p><a href="screens/keyspout-16-recovery.png"><img src="screens/keyspout-16-recovery.png" alt="Recovery with Save as, Choose file, Choose folder and Choose parent" /></a></p>
+<p><a href="screens/keyspout-16-recovery.png"><img loading="lazy" src="screens/keyspout-16-recovery.png" alt="Recovery with Save as, Choose file, Choose folder and Choose parent" /></a></p>
 <h4 id="backup">Backup</h4>
 <ol>
 <li>Under <strong>Create a backup</strong>, select <strong>Save as…</strong>. Choose a new filename
@@ -924,7 +951,7 @@ below the button. Keep the password you used for the backup.</li>
 <li>If the file already exists, choose another name. Keyspout leaves the
 existing backup in place.</li>
 </ol>
-<p><a href="screens/keyspout-35-backup-written.png"><img src="screens/keyspout-35-backup-written.png" alt="Protected Keyspout verified backup written" /></a></p>
+<p><a href="screens/keyspout-35-backup-written.png"><img loading="lazy" src="screens/keyspout-35-backup-written.png" alt="Protected Keyspout verified backup written" /></a></p>
 <h4 id="restore-into-a-fresh-directory">Restore into a fresh directory</h4>
 <ol>
 <li>Under <strong>Restore a backup</strong>, select <strong>Choose file</strong> beside <strong>Backup
@@ -937,11 +964,11 @@ fills it with that backup’s path. Check which archive you want to restore.</li
 dialog without creating a copy.</li>
 <li>Check the destination and vault ID under <strong>Staged copy verified</strong>.</li>
 </ol>
-<p><a href="screens/keyspout-36-restore-dialog.png"><img src="screens/keyspout-36-restore-dialog.png" alt="Protected Keyspout restore confirmation dialog" /></a></p>
-<p><a href="screens/keyspout-37-restore-staged.png"><img src="screens/keyspout-37-restore-staged.png" alt="Protected Keyspout restore staged card" /></a></p>
+<p><a href="screens/keyspout-36-restore-dialog.png"><img loading="lazy" src="screens/keyspout-36-restore-dialog.png" alt="Protected Keyspout restore confirmation dialog" /></a></p>
+<p><a href="screens/keyspout-37-restore-staged.png"><img loading="lazy" src="screens/keyspout-37-restore-staged.png" alt="Protected Keyspout restore staged card" /></a></p>
 <p>Check the path and vault ID before you adopt the copy in setup.
 <strong>Clear staged notice</strong> hides the message. The copy stays on disk.</p>
-<p><a href="screens/keyspout-17-restore-dialog.png"><img src="screens/keyspout-17-restore-dialog.png" alt="Protected Keyspout restore dialog cancelled with dummy paths" /></a></p>
+<p><a href="screens/keyspout-17-restore-dialog.png"><img loading="lazy" src="screens/keyspout-17-restore-dialog.png" alt="Protected Keyspout restore dialog cancelled with dummy paths" /></a></p>
 <h4 id="stage-a-personal-migration">Stage a Personal migration</h4>
 <ol>
 <li>Under <strong>Migrate a Personal vault</strong>, select <strong>Choose folder</strong> beside
@@ -954,8 +981,8 @@ to proceed. Escape or <strong>Cancel</strong> leaves the vault unchanged.</li>
 <li>Check the staged path and vault ID. Follow the instructions on the card
 to stop the old Personal sweep job and adopt the copy during setup.</li>
 </ol>
-<p><a href="screens/keyspout-38-migrate-dialog.png"><img src="screens/keyspout-38-migrate-dialog.png" alt="Protected Keyspout migration confirmation dialog" /></a></p>
-<p><a href="screens/keyspout-39-migrate-staged.png"><img src="screens/keyspout-39-migrate-staged.png" alt="Protected Keyspout migration staged card" /></a></p>
+<p><a href="screens/keyspout-38-migrate-dialog.png"><img loading="lazy" src="screens/keyspout-38-migrate-dialog.png" alt="Protected Keyspout migration confirmation dialog" /></a></p>
+<p><a href="screens/keyspout-39-migrate-staged.png"><img loading="lazy" src="screens/keyspout-39-migrate-staged.png" alt="Protected Keyspout migration staged card" /></a></p>
 <h4 id="reset-the-protected-vault">Reset the Protected vault</h4>
 <ol>
 <li>Open <strong>Recovery → Reset vault…</strong>. Check that you intend to delete the
@@ -969,9 +996,9 @@ Keep the old password for the backup. Reset leaves you without a vault.</li>
 <li>Run <code>ksp setup</code> again as Keyspout to create a fresh vault. Enroll the
 agents again and import the secrets you need.</li>
 </ol>
-<p><a href="screens/keyspout-18-reset-dialog.png"><img src="screens/keyspout-18-reset-dialog.png" alt="Protected Keyspout reset dialog with submit disabled" /></a></p>
-<p><a href="screens/keyspout-19-reset-dialog-ready.png"><img src="screens/keyspout-19-reset-dialog-ready.png" alt="Protected Keyspout reset dialog enabled by the exact phrase" /></a></p>
-<p><a href="screens/keyspout-43-reset-complete.png"><img src="screens/keyspout-43-reset-complete.png" alt="Protected Keyspout reset complete" /></a></p>
+<p><a href="screens/keyspout-18-reset-dialog.png"><img loading="lazy" src="screens/keyspout-18-reset-dialog.png" alt="Protected Keyspout reset dialog with submit disabled" /></a></p>
+<p><a href="screens/keyspout-19-reset-dialog-ready.png"><img loading="lazy" src="screens/keyspout-19-reset-dialog-ready.png" alt="Protected Keyspout reset dialog enabled by the exact phrase" /></a></p>
+<p><a href="screens/keyspout-43-reset-complete.png"><img loading="lazy" src="screens/keyspout-43-reset-complete.png" alt="Protected Keyspout reset complete" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#37-maintenance-sweep-team-and-security-limits">Maintenance and limits →</a></div></section>
 <section class="guide" id="37-maintenance-sweep-team-and-security-limits" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Maintenance: sweep, team and security limits</h1><p>Open <strong>Maintenance</strong>.</p>
@@ -983,9 +1010,9 @@ artifacts and write the sweep proof. The outcome reports <code>ran_at</code>,
 <li>The <strong>Security limits</strong> card states the boundaries: best-effort deletion,
 required attendance for Protected approval, and the cached-password rule.</li>
 </ul>
-<p><a href="../manual/keyspout/keyspout-40-maintenance.png"><img src="../manual/keyspout/keyspout-40-maintenance.png" alt="Protected Keyspout Maintenance view" /></a></p>
-<p><a href="../manual/keyspout/keyspout-41-sweep.png"><img src="../manual/keyspout/keyspout-41-sweep.png" alt="Protected Keyspout sweep result" /></a></p>
-<p><a href="../manual/keyspout/keyspout-42-team.png"><img src="../manual/keyspout/keyspout-42-team.png" alt="Protected Keyspout team refusal" /></a></p>
+<p><a href="../manual/keyspout/keyspout-40-maintenance.png"><img loading="lazy" src="../manual/keyspout/keyspout-40-maintenance.png" alt="Protected Keyspout Maintenance view" /></a></p>
+<p><a href="../manual/keyspout/keyspout-41-sweep.png"><img loading="lazy" src="../manual/keyspout/keyspout-41-sweep.png" alt="Protected Keyspout sweep result" /></a></p>
+<p><a href="../manual/keyspout/keyspout-42-team.png"><img loading="lazy" src="../manual/keyspout/keyspout-42-team.png" alt="Protected Keyspout team refusal" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#start">Get started →</a></div></section>
-</article></main><footer><span>Keyspout · Design preview</span><a href="../docs/index.html">Documentation</a><a href="../readme.html">README</a><a href="../index.html">Overview ↑</a></footer><script src="../review.js"></script></html>
+</article></main><footer><span>Keyspout · v2.0.0-beta.1</span><a href="../docs/index.html">Documentation</a><a href="../readme.html">README</a><a href="../index.html">Overview ↑</a></footer><script src="../site.js"></script></body></html>

@@ -7,7 +7,11 @@ const examples = [
 tabs.forEach((tab,i)=>tab.onclick=()=>{
   tabs.forEach(t=>{t.classList.toggle('active',t===tab);t.setAttribute('aria-pressed',String(t===tab))});
   const [cmd,result,...fields]=examples[i];
-  document.querySelector('#cmd').innerHTML='<b>❯</b> '+cmd+'\n\n<b>✓</b> '+result;
+  const prompt=document.createElement('b');
+  prompt.textContent='❯ ';
+  const success=document.createElement('b');
+  success.textContent='✓ ';
+  document.querySelector('#cmd').replaceChildren(prompt,cmd+'\n\n',success,result);
   ['state','who','ttl','uses'].forEach((id,j)=>document.getElementById(id).textContent=fields[j]);
 });
 tabs[1]?.click();
@@ -28,10 +32,14 @@ if(input){
     sidebar.querySelectorAll('section').forEach(group=>group.hidden=!group.querySelector('a:not([hidden])'));
   }
   input.oninput=filter;
+  input.addEventListener('keydown',event=>{
+    if(event.key==='Enter')links.find(link=>!link.hidden)?.click();
+  });
   document.onkeydown=e=>{
     if(e.key==='/'&&document.activeElement!==input){
       e.preventDefault();
       sidebar.classList.add('open');
+      toggle.setAttribute('aria-expanded','true');
       input.focus();
     }
   };
@@ -42,17 +50,29 @@ if(input){
   });
   const toggle=document.createElement('button');
   toggle.className='toggle';
-  toggle.onclick=()=>sidebar.classList.toggle('open');
+  toggle.setAttribute('aria-expanded','false');
+  toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(sidebar.classList.toggle('open')));
   sidebar.prepend(toggle);
   // A deep link can point to a subsection inside a hidden guide.
   function showGuide(){
     const target=document.getElementById(location.hash.slice(1))||guides[0];
     const current=target.closest('.guide')||guides[0];
+    current.querySelectorAll('details').forEach(panel=>{
+      if(panel.contains(target)) panel.open=true;
+    });
     guides.forEach(g=>g.hidden=g!==current);
     const selected=links.find(a=>a.hash==='#'+current.id);
+    // A cross-role link can lead outside the active filter.
+    if(selected.hidden){
+      input.value='';
+      document.querySelector('.chip').click();
+    }
+    for (const link of links) link.removeAttribute('aria-current');
+    selected.setAttribute('aria-current','page');
     links.forEach(a=>a.classList.toggle('active',a===selected));
     toggle.textContent='☰  Guides   /   '+selected.textContent;
     sidebar.classList.remove('open');
+    toggle.setAttribute('aria-expanded','false');
     document.title=current.querySelector('h1').textContent+' · Keyspout Docs';
     if(current===guides[0]) sidebar.querySelector('div').scrollTop=0;
     else selected.scrollIntoView({block:'nearest'});

@@ -1,4 +1,4 @@
-@import "../glue-spec/tokens/theme-vars.css";
+@import "theme.css";
 *{box-sizing:border-box}
 :root{color-scheme:dark;--lime:var(--color-primary);--dim:var(--color-label);--line:1px solid var(--color-border);--bg:var(--color-page);--panel:var(--color-card);--fg:var(--color-foreground);--soft:color-mix(in srgb,var(--lime) 9%,transparent)}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Inter,system-ui,sans-serif}
@@ -166,3 +166,19 @@ aside a[href$="-cli"][href^="#operator"],aside a[href="#keyspout-cli"]{color:var
 }
 #setup th,#setup td:nth-child(2){white-space:nowrap}
 @media(max-width:600px){#setup td,#setup th{padding:6px;font-size:13px}}
+
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.guide :is(h2,h3,h4,[id]){scroll-margin-top:24px}
+.guide img{height:auto}
+.article .guide pre{tab-size:2}
+aside a[aria-current="page"]{box-shadow:inset 2px 0 var(--lime)}
+.guide .choices a:focus-visible{outline-offset:0}
+@media(max-width:480px){
+  nav{padding-inline:12px;gap:10px;font-size:12px}
+  .brand{gap:6px}
+  .brand img{width:24px}
+}
+@media print{
+  aside,header,footer,.block button,.toggle{display:none}
+  .layout{display:block}
+}
