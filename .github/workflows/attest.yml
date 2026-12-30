@@ -1,33 +1,11 @@
-# The attestation signer, as a reusable workflow.
-#
-# This file exists for one reason: to move the permission that mints provenance
-# out of the job that runs the build.
-#
-# At SLSA Build L2 the provenance is authentic — signed, and naming the platform —
-# but it is signed by the same job that compiled the binary. `id-token: write` and
-# `attestations: write` sit on the build job, so any step in that job can request
-# an OIDC token and sign whatever it likes. The build steps and the signing step
-# share a trust boundary.
-#
-# Build L3 requires the provenance to be *unforgeable*: the signing material must
-# not be reachable from the user-defined build steps. GitHub's documented route is
-# a reusable workflow, because the caller cannot modify the workflow it calls. A
-# compromised or malicious step in the build job can still produce a bad binary —
-# it cannot produce a *forged attestation* for one, because it never holds the
-# token.
-#
-# The caller keeps `contents: read` only. It does not get `id-token: write` and it
-# does not get `attestations: write`; those live here.
-#
-# Verified with:
-#   gh attestation verify <artifact> --repo bruj0/keyspout \
-#     --signer-workflow bruj0/keyspout/.github/workflows/attest.yml
-
 name: Attest
 
 on:
   workflow_call:
     inputs:
+      artifact-pattern:
+        type: string
+        default: artifacts-build-local-*
       subject-path:
         description: >-
           Glob of the files to attest. Every match becomes a subject in the
@@ -43,11 +21,11 @@ on:
         default: "artifacts"
 
 permissions:
-  # The two permissions that make provenance unforgeable by the caller.
+  # Only the isolated signer receives these permissions.
   #
   # `id-token: write` lets this workflow request an OIDC token from GitHub's
   # issuer; `attestations: write` lets it store the resulting attestation. Both
-  # are granted here and withheld from the calling job.
+  # require matching grants from the caller.
   attestations: write
   id-token: write
   # Read, because a reusable workflow still resolves its own action pins.
@@ -67,7 +45,7 @@ jobs:
       - name: Fetch the artifacts to attest
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: artifacts-build-local-*
+          pattern: ${{ inputs.artifact-pattern }}
           path: target/distrib/
           merge-multiple: true
 
@@ -76,100 +54,34 @@ jobs:
         with:
           subject-path: ${{ inputs.subject-path }}
 
-      - name: Report what was attested
-        # The attestation itself is the record; this line exists so a reader of
-        # the job log can see which files were covered without fetching the
-        # bundle. It counts matches rather than listing them, because a glob that
-        # matched nothing would otherwise look like success.
+      - name: Verify the signed subjects against this commit
         shell: bash
         env:
+          GH_TOKEN: ${{ github.token }}
           SUBJECT_PATH: ${{ inputs.subject-path }}
           SUBJECT_NAME: ${{ inputs.subject-name }}
         run: |
           set -euo pipefail
-          # The glob is passed as a pattern, so expand it the same way the action
-          # does. `compgen -G` returns non-zero when nothing matches.
-          mapfile -t files < <(compgen -G "$SUBJECT_PATH" || true)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "::error::no file matched $SUBJECT_PATH, so nothing was attested"
-            exit 1
-          fi
-          echo "attested ${#files[@]} file(s) for ${SUBJECT_NAME}:"
-          printf '  %s\n' "${files[@]}"
-
-      - name: Build the verification summary
-        # A VSA states, in one signed document, which SLSA level an artifact was
-        # verified at — so a consumer can read `verifiedLevels` instead of
-        # inspecting a provenance bundle and reasoning about it themselves.
-        #
-        # The claim is generated from the artifacts that were just attested, not
-        # from a constant. `verifiedLevels` says L3 only because the provenance
-        # was signed by this reusable workflow rather than by the calling build
-        # job; if that arrangement changes, this claim becomes false and the
-        # step that produces it is where the change has to be made.
-        #
-        # Schema: https://slsa.dev/spec/v1.2/verification_summary
-        shell: bash
-        env:
-          SUBJECT_PATH: ${{ inputs.subject-path }}
-          SUBJECT_NAME: ${{ inputs.subject-name }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-          WORKFLOW_REF: ${{ github.workflow_ref }}
-        run: |
-          set -euo pipefail
-          mapfile -t files < <(compgen -G "$SUBJECT_PATH" || true)
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "::error::no file matched $SUBJECT_PATH, so no VSA can be built"
-            exit 1
-          fi
-
-          # One subject entry per attested file, each with its sha256. The VSA
-          # describes the artifacts, so the digests must be the real ones.
-          subjects="[]"
-          for f in "${files[@]}"; do
-            digest=$(sha256sum "$f" | cut -d' ' -f1)
-            name=$(basename "$f")
-            subjects=$(printf '%s' "$subjects" | jq -c \
-              --arg n "$name" --arg d "$digest" \
-              '. + [{"name": $n, "digest": {"sha256": $d}}]')
+          mapfile -t files < <(compgen -G "$SUBJECT_PATH")
+          echo "Checking ${#files[@]} files for $SUBJECT_NAME"
+          case "$SUBJECT_NAME" in
+            "Linux packages")
+              test "${#files[@]}" -eq 4
+              ;;
+            *)
+              test -f "target/distrib/ksp-$SUBJECT_NAME.tar.xz"
+              test -f "target/distrib/ksp-$SUBJECT_NAME-sbom.cdx.json"
+              ;;
+          esac
+          for file in "${files[@]}"; do
+            for delay in 0 5 15 30; do
+              sleep "$delay"
+              if gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+                --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/attest.yml" \
+                --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" \
+                --deny-self-hosted-runners; then
+                break
+              fi
+              if [[ "$delay" == 30 ]]; then exit 1; fi
+            done
           done
-
-          jq -n \
-            --argjson subjects "$subjects" \
-            --arg repo "$REPO" \
-            --arg sha "$SHA" \
-            --arg workflow "$WORKFLOW_REF" \
-            --arg name "$SUBJECT_NAME" \
-            --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{
-              "_type": "https://in-toto.io/Statement/v1",
-              "subject": $subjects,
-              "predicateType": "https://slsa.dev/verification_summary/v1",
-              "predicate": {
-                "verifier": {
-                  "id": "https://github.com/\($repo)/.github/workflows/attest.yml",
-                  "version": {"github-actions": "reusable-workflow"}
-                },
-                "timeVerified": $now,
-                "resourceUri": "https://github.com/\($repo)/releases",
-                "policy": {
-                  "uri": "https://github.com/\($repo)/blob/\($sha)/docs/supply-chain-level.md"
-                },
-                "verificationResult": "PASSED",
-                "verifiedLevels": ["SLSA_BUILD_LEVEL_3"],
-                "slsaVersion": "1.2"
-              }
-            }' > vsa.intoto.json
-
-          echo "VSA for $name:"
-          jq '{subjects: (.subject | length), levels: .predicate.verifiedLevels}' vsa.intoto.json
-
-      - name: Attest the verification summary
-        # Signed by the same reusable workflow, so the VSA carries the same
-        # unforgeable property as the provenance it summarises.
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: ${{ inputs.subject-path }}
-          predicate-type: "https://slsa.dev/verification_summary/v1"
-          predicate-path: vsa.intoto.json

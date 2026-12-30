@@ -30,7 +30,7 @@ jobs:
     # `dist` reads the tag as a version, and `main` is not one. Planning a release
     # is meaningful only for a tag or a pull request, so this job says so rather
     # than relying on the version parser to reject the other case.
-    if: ${{ (github.event_name == 'workflow_dispatch' && github.event.repository.private && github.ref == 'refs/heads/main') || github.event_name == 'pull_request' || (!github.event.repository.private && startsWith(github.ref, 'refs/tags/')) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || github.event_name == 'pull_request' || (!github.event.repository.private && startsWith(github.ref, 'refs/tags/')) }}
     runs-on: ubuntu-22.04
     outputs:
       val: ${{ steps.plan.outputs.manifest }}
@@ -126,9 +126,6 @@ jobs:
       # step can still produce a bad binary; it cannot forge an attestation for
       # one, because this job never holds the token.
       #
-      # That is the SLSA Build L3 property. The isolation is between the BUILD
-      # job and the ATTEST job, not between the attest job and the reusable
-      # workflow it calls - see the note on the `attest` job below.
       "contents": "read"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -291,7 +288,7 @@ jobs:
   #    no annotation. So the permissions cannot be delegated to the callee - this
   #    job has to carry them.
   #
-  # That is still the Build L3 property, because the isolation is between the
+  # The permission boundary separates the
   # BUILD job and this one. The build job keeps `contents: read` and cannot sign;
   # this job signs and builds nothing.
   # ---------------------------------------------------------------------------
@@ -317,7 +314,7 @@ jobs:
       # SBOM has to carry the target string in its name — a rename that dropped
       # it would leave the SBOM published and unattested, and `Report what was
       # attested` would show a count of one where a reader expects two.
-      subject-path: "target/distrib/*${{ join(matrix.targets, ', ') }}*"
+      subject-path: "target/distrib/ksp-*${{ join(matrix.targets, ', ') }}*"
       subject-name: "${{ join(matrix.targets, ', ') }}"
 
   build-global-artifacts:
@@ -387,10 +384,15 @@ jobs:
       tag: ${{ fromJson(needs.plan.outputs.val).announcement_tag }}
       run: ${{ github.run_id }}
 
-  review-packages:
-    if: github.event_name == 'workflow_dispatch' && github.event.repository.private
+  packages:
+    if: github.event_name == 'workflow_dispatch' || needs.plan.outputs.publishing == 'true'
     needs: [plan, build-local-artifacts]
-    uses: ./.github/workflows/package-build.yml
+    permissions:
+      contents: read
+      actions: read
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/packages.yml
     with:
       tag: ${{ fromJson(needs.plan.outputs.val).announcement_tag }}
 
@@ -401,7 +403,13 @@ jobs:
       - build-global-artifacts
       - smoke
       - attest
-    if: ${{ github.event_name == 'push' && !github.event.repository.private && always() && needs.plan.result == 'success' && needs.plan.outputs.publishing == 'true' && (needs.build-global-artifacts.result == 'skipped' || needs.build-global-artifacts.result == 'success') && (needs.build-local-artifacts.result == 'skipped' || needs.build-local-artifacts.result == 'success') && (needs.smoke.result == 'skipped' || needs.smoke.result == 'success') && (needs.attest.result == 'skipped' || needs.attest.result == 'success') }}
+      - packages
+    if: >-
+      always() && needs.plan.outputs.publishing == 'true' &&
+      needs.build-global-artifacts.result == 'success' &&
+      needs.build-local-artifacts.result == 'success' &&
+      needs.smoke.result == 'success' && needs.attest.result == 'success' &&
+      needs.packages.result == 'success'
     # A human approves the publish. A pushed tag builds, gates and smoke-tests,
     # then stops here until someone approves the `release` environment. That
     # closes the quiet-publish path: a leaked token cannot publish a binary
@@ -423,7 +431,7 @@ jobs:
     # release was refused.
     #
     # `id-token: write` is not needed here — the attestations were signed in the
-    # build jobs, which is where the OIDC token was used.
+    # signer jobs, which hold the OIDC permission.
     permissions:
       "contents": "write"
     env:
@@ -473,6 +481,13 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      - name: Include the verified Linux packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: package-*
+          path: artifacts
+          merge-multiple: true
+
       - name: Cleanup
         run: rm -f artifacts/*-dist-manifest.json
 
@@ -496,7 +511,7 @@ jobs:
       PLAN: ${{ needs.plan.outputs.val }}
       GITHUB_USER: "bruj0"
       GITHUB_EMAIL: "ramakandra@gmail.com"
-    if: ${{ needs.host.result == 'success' && (!fromJson(needs.plan.outputs.val).announcement_is_prerelease || fromJson(needs.plan.outputs.val).publish_prereleases) }}
+    if: ${{ needs.host.result == 'success' && !fromJson(needs.plan.outputs.val).announcement_is_prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -504,28 +519,20 @@ jobs:
           repository: "bruj0/homebrew-tap"
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
 
-      - name: Fetch homebrew formulae
+      - name: Fetch the generated formula outside the tap
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: artifacts-*
-          path: Formula/
-          merge-multiple: true
+          name: artifacts-build-global
+          path: candidate
 
-      - name: Commit formula files
+      - name: Update only the stable Keyspout formula
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
-          git config --global user.name "${GITHUB_USER}"
-          git config --global user.email "${GITHUB_EMAIL}"
-
-          for release in $(echo "$PLAN" | jq --compact-output '.releases[] | select([.artifacts[] | endswith(".rb")] | any)'); do
-            filename=$(echo "$release" | jq '.artifacts[] | select(endswith(".rb"))' --raw-output)
-            name=$(echo "$filename" | sed "s/\.rb$//")
-            version=$(echo "$release" | jq .app_version --raw-output)
-
-            export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
-            brew update
-            brew style --except-cops FormulaAudit/Homepage,FormulaAudit/Desc,FormulaAuditStrict --fix "Formula/${filename}" || true
-
-            git add "Formula/${filename}"
-            git commit -m "${name} ${version}"
-          done
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(grep -Fc "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/" candidate/ksp.rb)" -eq 4
+          install -m 0644 candidate/ksp.rb Formula/ksp.rb
+          git add Formula/ksp.rb
+          git -c user.name="$GITHUB_USER" -c user.email="$GITHUB_EMAIL" commit -m "ksp ${TAG#v}"
           git push

@@ -1,9 +1,9 @@
-name: Private beta verification
+name: Candidate verification
 on:
   workflow_dispatch:
     inputs:
       run:
-        description: Private Release dispatch run ID
+        description: Successful Release dispatch run ID
         required: true
         type: string
 permissions:
@@ -11,12 +11,12 @@ permissions:
   actions: read
 jobs:
   source:
-    if: github.event.repository.private && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
     steps:
-      - name: Require this repository's private main release rehearsal
+      - name: Require this repository's successful main rehearsal
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run }}
@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           [[ "$RUN" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" > run.json
-          jq -e '.event=="workflow_dispatch" and .head_branch=="main" and .path==".github/workflows/release.yml" and .repository.private' run.json
+          jq -e '.event=="workflow_dispatch" and .head_branch=="main" and .path==".github/workflows/release.yml" and .conclusion=="success" and .head_sha==env.GITHUB_SHA' run.json
           jq -r '.head_sha' run.json
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -34,7 +34,7 @@ jobs:
       - id: plan
         run: |
           tag=$(jq -er '.announcement_tag' plan-dist-manifest.json)
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
   smoke:
     needs: source
