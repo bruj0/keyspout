@@ -143,9 +143,10 @@ jobs:
             sudo dpkg -i /tmp/pkg/out/*.deb
             installed=$(command -v ksp)
           else
-            # rpm cannot install a musl-built package without its own db in a
-            # container, so extract and run the binary the package carries.
-            rpm2cpio /tmp/pkg/out/*.rpm | (cd /tmp/rpmroot && cpio -idmv)
+            # Use a fresh RPM database so the test cannot replace the host CLI.
+            sudo rpm --root /tmp/rpmroot --initdb
+            sudo rpm --root /tmp/rpmroot -i --nodeps /tmp/pkg/out/*.rpm
+            sudo rpm --root /tmp/rpmroot -q ksp
             installed=/tmp/rpmroot/usr/bin/ksp
           fi
           got=$("$installed" --version)
