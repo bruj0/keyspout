@@ -1,0 +1,269 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "../../ui/glue-spec/tokens/theme.css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --font-title: var(--font-body);
+  --font-label: var(--font-body);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  --font-heading: var(--font-body);
+  --font-sans: var(--font-body);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-muted: var(--color-container);
+  --color-muted-foreground: var(--color-label);
+  --color-secondary: var(--color-container);
+  --color-secondary-foreground: var(--color-foreground);
+  --color-input: var(--color-container);
+  --color-accent: var(--color-container-hover);
+  --color-accent-foreground: var(--color-foreground);
+  --color-destructive: var(--color-danger-fill);
+  --color-destructive-foreground: var(--color-foreground);
+  --color-ring: var(--color-primary);
+  --color-popover: var(--color-card);
+  --color-popover-foreground: var(--color-foreground);
+  --color-card-foreground: var(--color-foreground);
+  --color-sidebar: var(--color-card);
+  --color-sidebar-foreground: var(--color-foreground);
+  --color-sidebar-primary: var(--color-primary);
+  --color-sidebar-primary-foreground: var(--color-primary-foreground);
+  --color-sidebar-accent: var(--color-container-hover);
+  --color-sidebar-accent-foreground: var(--color-foreground);
+  --color-sidebar-border: var(--color-border);
+  --color-sidebar-ring: var(--color-primary);
+  --radius-sm: calc(var(--radius-control) - 2px);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-surface);
+  --radius-xl: var(--radius-surface);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body, #root { height: 100%; margin: 0; }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body);
+    letter-spacing: var(--tracking-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  button, a, input, select, textarea, summary { outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--color-primary); }
+}
+
+@layer components {
+  .outcome {
+    display: grid;
+    gap: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-page);
+    overflow: hidden;
+  }
+  .outcome:empty { display: none; }
+  .outcome .oc-head {
+    padding: 8px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-label);
+  }
+  .outcome.ok .oc-head { color: var(--color-primary); }
+  .outcome.bad .oc-head { color: var(--color-danger); }
+  .outcome pre {
+    margin: 0;
+    padding: 10px 11px;
+    border-top: 1px solid var(--color-border);
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 12px;
+    line-height: 1.45;
+    max-height: 260px;
+    overflow: auto;
+    color: var(--color-foreground);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+  }
+}
+
+/* Protected dialogs share the page palette through their body portal. */
+body:has(.protected-role) {
+  color-scheme: dark;
+  --color-border: #34445f;
+  --color-input: #536682;
+  background: var(--color-page);
+}
+.protected-role {
+  --role-ink: var(--color-primary);
+  background: var(--color-page);
+  overflow-wrap: anywhere;
+}
+.protected-role header, .protected-role nav {background:var(--color-card)}
+.protected-role header {min-height:62px}
+.protected-role nav [aria-current=page] {
+  color:var(--color-primary);
+  background:#203726;
+  box-shadow:inset 3px 0 var(--color-primary);
+}
+.protected-role button[data-variant=outline], .protected-role main button[data-variant=ghost] {
+  background:var(--color-container);
+  border:1px solid var(--color-input);
+}
+.protected-role button[data-variant=outline]:hover, .protected-role main button[data-variant=ghost]:hover {
+  background:#243452;
+  border-color:var(--role-ink);
+}
+.protected-role tr[aria-selected=true], .protected-role tr[data-state=selected] {
+  background:#203726;
+  box-shadow:inset 4px 0 var(--role-ink);
+}
+.protected-role tr[aria-selected], .protected-role tr[data-state=selected] {cursor:pointer}
+.protected-role .agent-list :is(td,th):nth-child(-n+2), .protected-role .agent-list td:first-child button {
+  white-space:nowrap;
+  overflow-wrap:normal;
+}
+.protected-role .agent-list td:first-child button {min-width:max-content}
+.operator-role .agent-list :is(td,th):is(:nth-child(3),:nth-child(4)) {
+  width:22%;
+  min-width:7rem;
+  white-space:normal;
+  word-break:break-all;
+}
+@media(max-width:850px) {
+  .operator-role .agent-list :is(th,td):nth-child(n+3) {display:none}
+}
+.protected-role nav button {margin-block:2px; min-height:42px}
+.protected-role nav button > svg {width:18px;height:18px}
+.protected-role :is([data-slot=card], [data-slot=card-content], [data-slot=card-header]) {min-width:0}
+.protected-role main h1 {letter-spacing:-.035em;font-size:clamp(25px,2.4vw,32px)}
+.protected-role [data-slot=card-title]{font-size:18px;letter-spacing:-.022em}
+.protected-role [data-slot=card-description]{line-height:1.55}
+.protected-role [data-slot=card]{box-shadow:0 2px 4px #20275a06}
+.protected-role :is(.next-action, [data-slot=card-description]) {overflow-wrap:anywhere}
+.protected-role button[aria-pressed=true]:not([aria-current]){box-shadow:inset 0 -2px 0 #0002}
+.protected-role :is(input,textarea,select){background:var(--color-background)}
+.protected-role :is(td,th){white-space:normal;overflow-wrap:anywhere}
+.protected-role [data-slot=table-container] {max-width:100%}
+.protected-role [data-slot=table-row][data-state=selected]{background:#203726;box-shadow:inset 4px 0 var(--role-ink)}
+@media(min-width:768px) {
+  .protected-role nav {padding-inline:12px}
+  .protected-role nav button {border-radius:8px;padding-inline:12px}
+  .protected-role main>div {padding-inline:clamp(24px,3vw,48px)}
+}
+@media(max-width:767px) {
+  .protected-role nav button {padding-inline:12px}
+  .protected-role main button {min-height:40px}
+}
+.protected-role main { scrollbar-gutter:stable }
+.protected-role main > div { max-width:1400px; margin-inline:auto }
+.protected-role [data-slot=card] {min-width:0; border-radius:13px; background:var(--color-card)}
+.protected-role [data-slot=table-container] {max-height:48vh;overflow:auto}
+.protected-role th {position:sticky; top:0; background:var(--color-card); z-index:1}
+.protected-role pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:15rem;overflow:auto}
+.request-workspace {display:grid;align-items:start;gap:20px;grid-template-columns:minmax(0,1fr)}
+.request-steps {display:flex;gap:5px;font-size:12px;color:var(--color-label)}
+.request-steps li {flex:1;padding-top:7px;border-top:4px solid var(--color-border)}
+.request-steps li[data-active=true] {color:var(--role-ink);border-color:currentColor}
+.next-action {padding:14px 16px;border-inline-start:3px solid var(--role-ink);background:var(--color-container-hover);border-radius:6px;font-size:14px}
+@media(min-width:1120px){
+  .request-workspace {grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}
+  .request-workspace > :last-child {position:sticky;top:8px}
+}
+@media(max-width:1119px){
+  .request-workspace.has-detail > :first-child {display:none}
+  .request-workspace:not(.has-detail) > :last-child {display:none}
+}
+.protected-role main, .protected-role [data-slot=card-content], .protected-role [data-slot=card-header],
+.protected-role .grid > * {min-width:0}
+.protected-role [data-slot=card-title], .protected-role [data-slot=dialog-content],
+.protected-role dd {overflow-wrap:anywhere}
+.protected-role [data-slot=dialog-content] {max-height:92dvh;overflow-y:auto}
+.protected-role .outcome summary {font-size:12px;cursor:pointer;color:var(--color-muted-foreground)}
+.protected-role .outcome p {font-size:14px;white-space:pre-wrap}
+.request-workspace table {table-layout:fixed;width:100%;font-size:13px}
+.request-workspace :is(th,td) {white-space:normal;overflow-wrap:anywhere}
+.request-workspace td {vertical-align:middle}
+.request-workspace td:first-child {font-family:monospace}
+.request-workspace [data-slot=table-container] {max-height:48vh}
+.request-workspace th {font-size:12px}
+.request-workspace :is(th,td):first-child {width:29%}
+.request-workspace :is(th,td):last-child {width:22%}
+.operator-role .request-workspace :is(th,td):nth-child(5),
+.operator-role .request-workspace :is(th,td):nth-child(6),
+.protected-role:not(.operator-role) .request-workspace :is(th,td):nth-child(5),
+.protected-role:not(.operator-role) .request-workspace :is(th,td):nth-child(4),
+.protected-role:not(.operator-role) .request-workspace :is(th,td):nth-child(1) {display:none}
+.protected-role:not(.operator-role) .request-workspace :is(th,td):nth-child(2) {width:33%}
+.protected-role button {max-width:100%;height:auto;white-space:normal;min-height:34px}
+.protected-role nav button {white-space:nowrap}
+.operator-role .agent-list td:nth-child(2) p {max-width:22rem;overflow-wrap:normal}
+.protected-role .agent-list td:nth-child(2) button {white-space:nowrap}
+.protected-role .agent-list td:nth-child(2) {min-width:9rem}
+.protected-role tr[aria-selected=true] td {color:var(--color-foreground)}
+.protected-role button:focus-visible {outline:2px solid var(--color-primary);outline-offset:2px}
+.protected-role button[data-variant=outline][class*=text-destructive] {
+  background:#481f2c;
+  border-color:#bf586a;
+  color:#ffc0cc;
+}
+.protected-role .secret-actions button[data-testid=secret-get-go] {
+  background:var(--color-primary);
+  color:var(--color-primary-foreground);
+}
+.protected-role .request-workspace :focus-visible {outline:2px solid var(--role-ink);outline-offset:-2px}
+@media(max-width:580px){
+ .protected-role header .gap-3 > [data-slot=badge]{display:none}
+ .protected-role .request-workspace [data-slot=card-content], .protected-role .request-workspace [data-slot=card-header] {padding-inline:12px}
+ .request-workspace :is(th,td){padding:6px 3px;font-size:11px}
+ .request-workspace .next-action {padding:10px}
+ .protected-role main input,.protected-role main select{max-width:100%;min-width:0}
+ .protected-role main [data-slot=card]{padding-block:14px}
+ .protected-role main .flex {min-width:0}
+ .request-workspace .flex > label {min-width:0;max-width:100%}
+}
+
+/* Let the native file chooser shrink within the import grid. */
+[data-view-panel=import] {grid-template-columns:minmax(0,1fr)}
+[data-view-panel=import] :is(section, label, input, [role=status]) {min-width:0;max-width:100%;overflow-wrap:anywhere}
+[data-view-panel=import] dialog {max-height:92dvh;overflow-y:auto}
+@media(max-width:480px){
+  #import-card {padding:12px}
+  #import-card label {flex-basis:100%}
+  #import-card section {padding:12px}
+  .protected-role header {gap:5px;padding:8px 12px}
+  .protected-role header > div {max-width:100%;flex-wrap:wrap;gap:6px}
+  .protected-role .request-workspace :is(th,td) {padding:6px 3px}
+  .protected-role .request-workspace button {white-space:normal;overflow-wrap:normal;padding-inline:4px}
+  .protected-role:not(.operator-role) .request-workspace :is(th,td):nth-child(3),
+  .operator-role .request-workspace :is(th,td):nth-child(3) {display:none}
+  .protected-role:not(.operator-role) .request-workspace :is(th,td):last-child {width:29%}
+  .operator-role .request-workspace :is(th,td):last-child {width:32%}
+  .protected-role .request-workspace [data-slot=card-title] {font-size:16px}
+}
+
+@media(max-width:1279px) {
+  .enrollment-workspace:has([data-state=selected]) > :first-child,
+  .enrollment-workspace:not(:has([data-state=selected])) > :last-child {display:none}
+}
+.protected-role .secret-actions button { min-width:40px; min-height:40px }
+.protected-role [data-testid=enrollment-detail] code { overflow-wrap:anywhere; white-space:normal }
+
+/* Radix mounts dialogs outside the role container. Keep long IDs inside the viewport. */
+body:has(.protected-role) [data-slot=dialog-content] {
+  grid-template-columns:minmax(0,1fr);
+  max-height:92dvh;
+  overflow-y:auto;
+  overflow-wrap:anywhere;
+}
+body:has(.protected-role) [data-slot=dialog-content] :is(input, select) {min-width:0;max-width:100%}

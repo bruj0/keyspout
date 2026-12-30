@@ -1,0 +1,16 @@
+/target
+*.ksp
+*.ksp.uses
+.DS_Store
+.agents/skills/glue*
+.agents/skills/shadcn
+
+# GLUE review build/dependency output; sources and evidence are committed.
+ui/glue-spec/mock-four-pane/node_modules/
+ui/glue-spec/mock-four-pane/dist/
+ui/glue-spec/mock/dist/
+
+# Product UI build dependencies. The fixed-name dist assets are committed
+# so the CLI embeds them without a Node toolchain at build time. No trailing
+# slash: a local node_modules symlink is a file and must be ignored too.
+web/node_modules

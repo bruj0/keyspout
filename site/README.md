@@ -1,0 +1,104 @@
+<div align="center">
+
+<img src="site/mark.svg" width="72" alt="">
+
+<h1>Keyspout</h1>
+
+**Give one agent one secret for one run.**
+
+A local vault and a command-line tool for macOS.
+
+[Get started](https://bruj0.net/keyspout/docs/) · [See the walkthrough](https://bruj0.net/keyspout/) · [Releases](https://github.com/bruj0/keyspout/releases)
+
+</div>
+
+![Protected mode with sample requests in the Keyspout account](site/requests.png)
+
+## Contents
+
+[Quick start](#quick-start) · [Platforms](#platforms) · [Integrations](#integrations) · [Why Keyspout](#why-keyspout) · [How it works](#how-it-works) · [CLI reference](#cli-reference) · [Upgrading](#upgrading) · [Development](#development) · [Security](#security) · [License](#license)
+
+## Quick start
+
+> Preview for a fresh account. The next release is in review. If you have Keyspout v1, keep your current installation and vault intact.
+
+After you install the new system binary, check which copy your shell uses. Use a fresh account on a Mac without an existing Protected setup.
+
+```sh
+command -v ksp
+ksp --version
+ksp install --agent cursor
+ksp status
+```
+
+Confirm only if the installer shows Personal. Enter your new vault password twice. Create a test value locally and give the cursor agent one use within an hour.
+
+```sh
+openssl rand -hex 16 | ksp secret set API_KEY
+ksp share API_KEY --with cursor --for 1h --uses 1
+```
+
+Run a child process that checks for the value without printing it.
+
+```sh
+ksp run --token ~/.keyspout/shares/API_KEY-cursor.ksp -- sh -c 'test -n "$API_KEY" && echo Ready'
+```
+
+Expect **Ready**. The first run consumes the token. Repeat the command to check that the second run fails.
+
+## Platforms
+
+Start with Personal mode on macOS. Protected mode needs a separate standard account named `keyspout`. Both accounts use the same system binary.
+
+## Integrations
+
+Preview names with `ksp import --preview .env`. Review the list before you import. For Bitwarden, open the import view with `ksp ui` and check the scope before confirming.
+
+## Why Keyspout
+
+A build needs a registry token. Your project file also contains a database password. Share the registry token by name and keep the database password in the vault.
+
+## How it works
+
+The vault owner signs a token for the agent’s key. The token carries an expiry and a use limit. The CLI checks the token and gives the child process the named value in its environment.
+
+### How secrets are protected
+
+Personal mode shares an account with the agent. Protected mode keeps the vault under a separate account. The owner reviews signed requests. Secret names in the Protected catalog are visible to the Operator.
+
+### Demo
+
+Open `ksp ui` in the vault account to review requests. [Walk through both roles](https://bruj0.net/keyspout/docs/#protected).
+
+## CLI reference
+
+| Command | Purpose |
+| --- | --- |
+| `ksp status` | Check mode and sweep status |
+| `ksp secret list` | List names and versions |
+| `ksp share --help` | Choose a recipient and limits |
+| `ksp token list` | Check Personal tokens |
+| `ksp revoke --help` | Withdraw a token |
+| `ksp sweep` | Refresh the sweep proof |
+| `ksp ui` | Open the local interface |
+
+## Upgrading
+
+Keep a separate backup of your v1 vault. Wait for a tested migration guide before pointing a new binary at existing data.
+
+## Development
+
+The Rust workspace separates token rules in `keyspout-core`, storage in `keyspout-store` and commands in `keyspout-cli`. The local interface lives in `web/`.
+
+```sh
+cargo build --locked --release -p keyspout-cli
+cargo test --workspace < /dev/null
+```
+
+## Security
+
+A child can print or save a value. Expiry cannot recall a copy. Only run commands you trust. Report vulnerabilities privately. Keep credentials and vault files out of reports.
+
+## License
+
+The workspace declares MIT. Check the release license before redistribution.

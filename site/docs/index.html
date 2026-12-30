@@ -1,0 +1,991 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Docs · Keyspout</title><link rel="stylesheet" href="../style.css"><link rel="icon" href="../mark.svg"><header><nav><a class="brand" href="../index.html"><img src="../mark.svg" alt="">Keyspout</a><a href="../index.html" class="">Overview</a><a href="../docs/index.html" class="active">Docs</a><a href="../readme.html" class="">README</a><a class="btn" href="../docs/index.html#start">Get started →</a></nav></header><main class="layout"><aside><div><input type="search" placeholder="Find a guide     /" aria-label="Find a guide"><div class="filters"><button class="chip active">All</button><button class="chip">Personal</button><button class="chip">Protected</button></div><section><strong>Quickstarts</strong><a href="#start" data-mode="both">Get started</a>
+<a href="#install" data-mode="personal">Personal · CLI</a>
+<a href="#personal-ui" data-mode="personal">Personal · UI</a>
+<a href="#protected-cli" data-mode="protected">Protected · CLI</a>
+<a href="#protected" data-mode="protected">Protected · UI</a>
+<a href="#before" data-mode="both">Open the local UI</a>
+<a href="#setup" data-mode="both">Setup reference</a>
+</section><section><strong>Personal</strong><a href="#11-set-up-a-vault" data-mode="personal">Set up a vault</a>
+<a href="#12-open-lock-and-unlock-the-vault" data-mode="personal">Lock and unlock</a>
+<a href="#13-read-the-overview-and-refresh-status" data-mode="personal">Overview and status</a>
+<a href="#14-store-list-reveal-hide-and-remove-secrets" data-mode="personal">Manage secrets</a>
+<a href="#15-import-a-env-file-or-bitwarden-vault" data-mode="personal">Import .env or Bitwarden</a>
+<a href="#16-add-and-remove-agents" data-mode="personal">Manage agents</a>
+<a href="#17-create-a-share-inspect-tokens-revoke-and-use-the-token-list" data-mode="personal">Share and revoke</a>
+<a href="#18-run-a-command-with-a-token" data-mode="personal">Run a command</a>
+<a href="#19-maintenance-sweep-reset-and-limits" data-mode="personal">Maintenance and reset</a>
+<a href="#110-team" data-mode="personal">Team</a>
+</section><section><strong>Protected Operator</strong><a href="#operator-cli" data-mode="protected">Operator CLI workflows</a>
+<a href="#21-overview-and-refresh" data-mode="protected">Overview and status</a>
+<a href="#22-agents-and-enrollment-dialog" data-mode="protected">Enroll an agent</a>
+<a href="#23-requests-create-restore-search-and-filter" data-mode="protected">Sign a request</a>
+<a href="#24-review-an-approved-request-fetch-its-token-and-run-it" data-mode="protected">Fetch and run</a>
+<a href="#25-settings-and-team" data-mode="protected">Settings and Team</a>
+</section><section><strong>Protected Keyspout</strong><a href="#keyspout-cli" data-mode="protected">Keyspout CLI workflows</a>
+<a href="#31-unlock-lock-and-the-password-cache" data-mode="protected">Unlock the vault</a>
+<a href="#32-review-approve-and-deny-signed-requests" data-mode="protected">Review a request</a>
+<a href="#33-agents-list-approve-enrollment-and-remove-enrollment" data-mode="protected">Approve enrollment</a>
+<a href="#34-secrets-list-reveal-store-a-version-and-remove" data-mode="protected">Manage secrets</a>
+<a href="#35-import-env-files-and-bitwarden-logins" data-mode="protected">Import .env or Bitwarden</a>
+<a href="#36-recovery-backup-restore-migrate-and-reset" data-mode="protected">Backup and recovery</a>
+<a href="#37-maintenance-sweep-team-and-security-limits" data-mode="protected">Maintenance and limits</a>
+</section><p hidden>No matching guides</p></div></aside><article class="article"><section class="guide" id="start" ><small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small><h1>Which mode do you want to use?</h1>
+<p class="lead">The mode determines who can open your vault. Personal keeps it in your macOS account. Protected puts it in a second account so agents can’t open it directly.</p>
+<div class="modes">
+<section class="mode"><img src="../manual/personal/personal-import-source.png" alt=""><div><small>One account</small><h2>Personal</h2><p>You and your agents share an account. Start here to try Keyspout with a test secret.</p><div class="choices"><a href="#install">CLI quickstart →</a><a href="#personal-ui">UI quickstart →</a></div></div></section>
+<section class="mode"><img src="screens/keyspout-06-review-detail.png" alt=""><div><small>Two accounts</small><h2>Protected</h2><p>The Operator requests a secret. The Keyspout account reviews each request and decides what to share.</p><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div></div></section>
+</div>
+<h2>Already set up?</h2><p><a href="#before">Open your local UI →</a> &nbsp; · &nbsp; <a href="#operator-cli">Operator CLI →</a> &nbsp; · &nbsp; <a href="#keyspout-cli">Keyspout CLI →</a></p>
+</section>
+<section class="guide" id="setup" hidden><small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small><h1>ksp setup</h1>
+<p>For a first install, use <code>ksp install</code>. It already runs setup when needed. Use <code>ksp setup</code> separately when creating a fresh vault after a reset. Run it as the vault owner.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>ksp setup</pre></div>
+<h2>Choose a mode in the terminal</h2>
+<p>On a fresh, unbound Mac, look for <strong>Where should your own secrets live?</strong></p>
+<div class="table"><table><thead><tr><th>Enter</th><th>Account</th><th>What happens</th></tr></thead><tbody>
+<tr><td><b>1</b> or Enter</td><td>Your own</td><td>Personal creates a vault and your first agent.</td></tr>
+<tr><td><b>2</b></td><td><code>keyspout</code></td><td>Protected creates the vault for a separate Operator. Supply the Operator’s short name when prompted.</td></tr>
+</tbody></table></div>
+<blockquote><strong>Existing vault?</strong> The choices change. Choose <b>1</b> to keep it and exit. Choosing <b>2</b> starts the reset process. If setup reports that the store is already set up (exit code 1), run <code>ksp status</code> to check it. Only choose Protected at the fresh-vault prompt.</blockquote>
+<h2>Personal setup</h2><p>Name the first agent and schedule a sweep every hour.</p>
+<div class="block"><div class="bar">Personal<button>Copy</button></div><pre>ksp setup --agent cursor --interval-secs 3600</pre></div>
+<a href="#install">Continue with Personal setup and your first share →</a>
+<h2>Protected setup</h2><p>As <code>keyspout</code>, you can supply the Operator name in advance. Replace <code>myuser</code> with the actual short name. You still need to choose <b>2</b> at the fresh-vault prompt.</p>
+<div class="block"><div class="bar">Keyspout<button>Copy</button></div><pre>KSP_OPERATOR_USER=myuser ksp setup</pre></div>
+<p>After setup, sign in as the Operator and run <code>ksp install</code>. The <code>--operator</code> and <code>--mode</code> options belong to <code>install</code>.</p>
+<a href="#protected-cli">Continue with the Protected CLI quickstart →</a>
+<h2>Options</h2>
+<p><code>--agent NAME</code> selects the first Personal agent. Protected agents enroll separately.</p>
+<p><code>--interval-secs N</code> sets the sweep interval in seconds. Without explicit values, setup uses saved settings or defaults to <code>cursor</code> and <code>3600</code> seconds.</p>
+<p><code>--no-scheduler</code> skips the scheduled job. Run <code>ksp sweep</code> manually at that interval.</p>
+<p><code>--json</code> requests structured output. For first-time mode selection, use an interactive terminal.</p>
+<h3>Reset options</h3><p><code>--reset</code> backs up and verifies an existing vault, deletes it after confirmation and stops. A fresh vault needs another setup. The script options <code>--yes</code> and <code>--confirm reset</code> confirm deletion. Leave them out for normal setup.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>ksp setup --help</pre></div></section>
+<section class="guide" id="install" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Personal CLI quickstart</h1>
+<p>Set up a vault, give one agent a test secret and check that the agent can use it without printing it.</p>
+<blockquote>Use a fresh account on a Mac without an existing Protected setup. Install the new system binary first. Keep your v1 vault separate during this preview.</blockquote>
+<h2><b>1</b>Set up your vault</h2><p>Check the binary path and version. Run <code>ksp install</code> to save your settings and create the vault if needed. It keeps existing vaults intact.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>command -v ksp
+ksp --version</pre></div>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>ksp install --agent cursor</pre></div>
+<p>Confirm only if the prompt shows Personal. Type <code>yes</code> and enter your new vault password twice. Check for the agent <code>cursor</code> and a recent sweep.</p>
+<div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>ksp status</pre></div>
+<div id="store"><h2><b>2</b>Store a test secret</h2></div><p>Generate a random value locally. The pipe sends it straight to the vault. Enter the vault password when prompted.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>openssl rand -hex 16 | ksp secret set API_KEY</pre></div>
+
+<div id="share"><h2><b>3</b>Share it once</h2></div><p>Give cursor one use in the next hour. Check the token path in the result.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp share API_KEY --with cursor --for 1h --uses 1</pre></div>
+
+<h2><b>4</b>Use the secret</h2><p>Run a child process with the token. Substitute the path from the previous step if it differs.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp run --token ~/.keyspout/shares/API_KEY-cursor.ksp -- sh -c 'test -n "$API_KEY" &amp;&amp; echo Ready'</pre></div>
+
+<p>Expect <b>Ready</b>. Run only the last command again. The first run consumed the token, so the second should fail. Use trusted commands because a child can save the value.</p>
+<h2>Next, try Protected mode</h2><p>Use a fresh pair of accounts for the walkthrough. Your Personal vault stays separate.</p><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div>
+<details><summary>Revoke an unused token or fix a failed run</summary><h2 id="revoke">Revoke access</h2><p>For an unused Personal token, check the path first. Revocation cannot recall copies of a value.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp token list</pre></div><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp revoke ~/.keyspout/shares/API_KEY-cursor.ksp</pre></div>
+<h2 id="help">Troubleshooting</h2><p>Missing token? Check its path and whether you already spent it. If the CLI reports a stale sweep proof, run <code>ksp sweep</code> in Personal mode. Check <code>ksp status</code> before trying again.</p></details>
+</section>
+<section class="guide" id="personal-ui" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Personal UI quickstart</h1>
+<p>Start in your usual account with the new system binary. Keep the printed URL private.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp ui</pre></div>
+
+<ol><li><a href="#11-set-up-a-vault">Set up a Personal vault</a>. Choose the first agent and a vault password.</li>
+<li><a href="#14-store-list-reveal-hide-and-remove-secrets">Store a test secret</a>. Use the name <code>API_KEY</code> and a disposable value.</li>
+<li><a href="#17-create-a-share-inspect-tokens-revoke-and-use-the-token-list">Share it with the agent</a>. Choose one hour and one use.</li>
+<li><a href="#18-run-a-command-with-a-token">Run with the token</a>. Enter this command and check for <b>Ready</b>.</li></ol><div class="block"><div class="bar"><span>❯_ &nbsp; Run command</span><button>Copy</button></div><pre>sh -c 'test -n "$API_KEY" &amp;&amp; echo Ready'</pre></div>
+
+<h2>Try Protected mode</h2><div class="choices"><a href="#protected-cli">CLI quickstart →</a><a href="#protected">UI quickstart →</a></div>
+</section>
+<section class="guide" id="protected-cli" hidden><small id="accounts">Docs &nbsp; / &nbsp; <b>Protected</b></small><h1>Protected CLI quickstart</h1>
+<p>Use two standard macOS accounts. The vault belongs to <code>keyspout</code>. Replace <code>myuser</code> with the Operator’s short account name. Both must use the same system binary, which neither can modify. Sign in to each account separately.</p>
+<h2><b>1</b>Set up both accounts</h2><p>Sign in as <strong>keyspout</strong>. Check the binary path, then run the installer. It saves the Operator name and sets up the vault if needed.</p>
+<div class="block"><div class="bar">Keyspout<button>Copy</button></div><pre>command -v ksp
+ksp install --operator myuser</pre></div>
+<p>Confirm only if the prompt shows Protected mode and the correct Operator. Enter your new vault password twice. Check the binding and sweep status.</p>
+<div class="block"><div class="bar">Keyspout<button>Copy</button></div><pre>ksp status</pre></div>
+<p>Then sign in as the <strong>Operator</strong>. Check that the same binary runs here. Confirm only if the installer detects Protected Operator. Stop if it offers Personal setup.</p>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>command -v ksp
+ksp install
+ksp status</pre></div>
+
+<h2><b>2</b>Store a test secret and enroll an agent</h2><p>As Keyspout, create a disposable secret. As Operator, publish the public keys for the agent named <code>build</code>.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>openssl rand -hex 16 | ksp secret set API_KEY</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp agent enroll build
+ksp agent list</pre></div>
+
+<h2><b>3</b>Verify the enrollment</h2><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp --json agent pending</pre></div>
+<p>Compare both the recipient and signing fingerprints with the Operator through a separate trusted channel. Stop on any mismatch. Replace <code>REVIEW_DIGEST</code> with the digest of the matching pending enrollment. If the file changed, check both keys again.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp agent approve build --reviewed REVIEW_DIGEST</pre></div>
+
+<h2><b>4</b>Request one use</h2><p>As Operator, check that build is approved and API_KEY appears in the catalog before signing.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp agent list
+ksp share catalog</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp share request API_KEY --agent build --for 1h --uses 1</pre></div>
+
+<p>Replace <code>REQUEST_ID</code> throughout with the ID the command prints, including in the token path.</p>
+<h2><b>5</b>Review and decide</h2><p>As Keyspout, match the ID and pin the version. Enter the vault password in the terminal.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp share requests</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp share review REQUEST_ID</pre></div>
+
+<p>Check the agent, secret version, one-hour lifetime and single use. Approve only if everything matches. Enter the password again. To decline, use <a href="#decide">the denial instructions →</a></p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp share approve REQUEST_ID</pre></div>
+
+<h2><b>6</b>Fetch and run</h2><p>As Operator, check the signed decision. Continue only on approval.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp share status REQUEST_ID --agent build</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp share fetch REQUEST_ID --agent build</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp run --token ~/.keyspout-agents/build/requests/REQUEST_ID/token.ksp \
+  --agent build -- sh -c 'test -n "$API_KEY" &amp;&amp; echo Ready'</pre></div>
+<p>Expect <b>Ready</b>. The local use counter relies on cooperation. A copied token and private key can still expose the secret. Rotate the original credential if you suspect disclosure.</p>
+<h2>More terminal workflows</h2><a href="#operator-cli">Operator CLI →</a> &nbsp; <a href="#keyspout-cli">Keyspout CLI →</a>
+</section>
+<section class="guide" id="protected" hidden><small>Docs &nbsp; / &nbsp; <b>Protected</b></small><h1>Protected UI quickstart</h1>
+<p>First, <a href="#accounts">configure both accounts in the terminal</a>. Once setup is complete, run the following command separately in each account. Keep each printed link private.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp ui</pre></div>
+
+<p>As Keyspout, unlock the vault and <a href="#34-secrets-list-reveal-store-a-version-and-remove">store a disposable API_KEY</a>. As Operator, use <code>build</code> as the agent. Match the request ID across both accounts.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Operator</th>
+<th>Keyspout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Enroll once</td>
+<td>Open <strong>Agents</strong> and select <strong>Enroll agent</strong>.</td>
+<td><a href="#33-agents-list-approve-enrollment-and-remove-enrollment">Verify the agent and approve enrollment</a>.</td>
+</tr>
+<tr>
+<td>2. Ask for access</td>
+<td><a href="#23-requests-create-restore-search-and-filter">Sign a request</a> for one secret and agent. Check the defaults of one hour and one use.</td>
+<td>Open <strong>Requests</strong> and select <strong>List requests</strong>.</td>
+</tr>
+<tr>
+<td>3. Decide</td>
+<td>Wait for a decision. <strong>Refresh status</strong> checks the selected request.</td>
+<td><a href="#32-review-approve-and-deny-signed-requests">Review the pinned version</a> and confirm approval or denial.</td>
+</tr>
+<tr>
+<td>4. Use the token</td>
+<td><a href="#24-review-an-approved-request-fetch-its-token-and-run-it">Fetch the approved token and run a command</a>.</td>
+<td>An approval issues the token. A denial ends the request.</td>
+</tr>
+</tbody>
+</table></div>
+<p>In <strong>Run</strong>, select the fetched token. Enter the command below, review the arguments and confirm. Check for exit status zero and <b>Ready</b>.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Run command</span><button>Copy</button></div><pre>sh -c 'test -n "$API_KEY" &amp;&amp; echo Ready'</pre></div>
+
+<a href="#protected-cli">Use the CLI instead →</a>
+</section>
+<section class="guide" id="operator-cli" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Operator CLI workflows</h1>
+<p>Sign in as the Operator. Your agents hold their private keys here. You can read public names and signed decisions without the vault password.</p>
+<div class="choices"><a href="#op-setup">Setup →</a><a href="#op-request">Requests →</a><a href="#op-run">Fetch and run →</a></div>
+<h2 id="op-setup">Check the account and catalog</h2><p>For a fresh account, follow <a href="#accounts">Protected setup</a>. Check the binding, agent states and public catalog whenever the vault owner makes a change.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>command -v ksp
+ksp --version
+ksp status
+ksp agent list
+ksp share catalog</pre></div>
+
+<p>Check your saved role and binary path in <code>~/.keyspout/config.json</code>. Supply a command on every run. The browser’s saved command does not apply here. Team sharing is unavailable.</p>
+<h2>Enroll a new agent</h2><p>Choose an unused agent name. These examples use <code>build</code>. Skip enrollment if the keys already match.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp agent enroll build
+ksp agent list</pre></div>
+
+<p>Send both public fingerprints to the vault owner through a trusted channel. Keep private keys in your account. For <code>pending</code>, wait for approval and repeat <code>ksp agent list</code>. For <code>mismatch</code>, stop and verify the identity. Continue only on <code>approved</code>.</p>
+<h2 id="op-request">Sign a request</h2><p>Choose a name from the catalog. Set the lifetime and use count to the minimum needed. Record the request ID.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp share request API_KEY --agent build --for 1h --uses 1</pre></div>
+
+<h2>Find a request and check its decision</h2><p>List your requests after a restart. Filter by agent or read one request by ID. Replace <code>REQUEST_ID</code> in every command and path.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp share requests-own
+ksp share requests-own --agent build</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp share status REQUEST_ID --agent build</pre></div>
+
+<p>For pending requests, check again after review. A denial issues no token. Resolve the reason before asking again. An expired request needs a new signature. For approval, check the secret, agent and limits.</p>
+<h2 id="op-run">Fetch an approved token and run</h2><div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp share fetch REQUEST_ID --agent build</pre></div>
+<p>Fetching verifies the decision and saves the token without spending a use. Repeating the fetch returns the same token. Check its path with <code>ksp share requests-own --agent build</code>.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Operator</span><button>Copy</button></div><pre>ksp run --token ~/.keyspout-agents/build/requests/REQUEST_ID/token.ksp \
+  --agent build -- sh -c 'test -n "$API_KEY" &amp;&amp; echo Ready'</pre></div>
+<p>Expect <b>Ready</b>. The local use counter relies on cooperation. A copied token and private key can still expose the secret. Rotate the original credential if you suspect disclosure.</p>
+<p>Use the exact agent from the approval. Ask again for an expired or spent token, or if you need a newer secret version. Never print the child environment.</p>
+</section>
+<section class="guide" id="keyspout-cli" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Keyspout CLI workflows</h1>
+<p>Sign in as <code>keyspout</code>. This account owns the Protected vault. Use a private terminal for password prompts. Each command exits when it finishes.</p>
+<div class="choices"><a href="#enrollment">Agents →</a><a href="#decide">Decisions →</a><a href="#vault">Secrets →</a><a href="#imports">Import →</a><a href="#recovery">Recovery →</a></div>
+<h2>Setup and maintenance</h2><p>Complete <a href="#accounts">Protected setup</a>. Check the Operator binding and last sweep. If proof is stale, run a sweep and check again. Team sharing is unavailable.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp status</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp sweep
+ksp status</pre></div>
+
+<h2 id="enrollment">Review agent keys</h2><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp agent list</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp --json agent pending</pre></div>
+<p>Compare both the recipient and signing fingerprints with the Operator through a separate trusted channel. Stop on any mismatch. Replace <code>REVIEW_DIGEST</code> with the digest of the matching pending enrollment. If the file changed, check both keys again.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp agent approve build --reviewed REVIEW_DIGEST</pre></div>
+
+<p>Check the enrolled keys again with <code>ksp agent list</code>. To stop future approvals for build, first confirm the name, then run <code>ksp agent rm build</code>. The public request may reappear. Existing tokens may still work. Rotate compromised credentials at their source.</p>
+<h2 id="decide">Review, approve or deny</h2><p>Find the signed request. Replace <code>REQUEST_ID</code> with its ID. Review pins a version and issues no token.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp share requests</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp share review REQUEST_ID</pre></div>
+
+<p>Verify the ID, agent fingerprints, secret version, deadline, lifetime and uses. Enter the password directly at the terminal for each decision. Choose exactly one action.</p>
+<h3>Approve and issue the token</h3><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp share approve REQUEST_ID</pre></div>
+
+<h3>Deny without issuing a token</h3><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp share deny REQUEST_ID</pre></div>
+
+<p>A canceled prompt leaves the request undecided. If the record changed, check the current request and review it again before deciding. The Operator checks status and fetches any approval.</p>
+<h2 id="vault">Store, inspect or remove a secret</h2><p>List names and versions. For a new test value use an unused name. Repeating the write adds a version. Existing tokens keep the old version.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp secret list</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>openssl rand -hex 16 | ksp secret set API_KEY</pre></div>
+
+<p>For real values, pipe standard input from a trusted source into <code>ksp secret set NAME</code>. Never put values in command arguments. The Operator can see catalog names.</p>
+<p><code>ksp secret get NAME</code> prints the latest value. Use only in private. Clear any visible output when finished. To delete every version, check the name and backup first, then run <code>ksp secret rm NAME</code>.</p>
+<h2 id="imports">Import a file or standard input</h2><p>Review the names before writing. Run the second command only if the file is unchanged and every name belongs in this vault.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp import --preview ./project.env</pre></div>
+<div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp import ./project.env</pre></div>
+
+<p>For a stream, pipe the source into <code>ksp import --preview --stdin</code>. Supply the same bytes again to <code>ksp import --stdin</code> after review. Keep private values out of shell history.</p>
+<h3>Import Bitwarden logins</h3><p>Use a trusted <code>bw</code> executable that the Operator cannot modify. Sign in as the vault owner. The import covers all available login passwords. Check the scope before proceeding.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>export BW_SESSION=$(bw unlock --raw)
+ksp import --from bitwarden
+unset BW_SESSION
+bw lock</pre></div>
+
+<p>Check the counts and <code>ksp secret list</code> before retrying a partial import.</p>
+<h2 id="recovery">Back up the vault</h2><p>Use a new archive path in a private directory. Protect the archive and keep the password separately. Agent keys and tokens are excluded.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp backup ~/protected-backup.json</pre></div>
+
+<h3>Stage a restore</h3><p>Choose a fresh destination. Verify the archive with the vault password.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp --json restore ~/protected-backup.json --into ~/.keyspout-restore</pre></div>
+
+<h3>Stage a Personal migration</h3><p>On an unbound Mac, keep a separate backup. Use a private copy of the Personal store readable by keyspout. Choose a new destination.</p><div class="block"><div class="bar"><span>❯_ &nbsp; Keyspout</span><button>Copy</button></div><pre>ksp --json migrate --from ~/.keyspout-personal-source --into ~/.keyspout-staged</pre></div>
+
+<p>Both operations stage a copy. Check <code>staged</code> and <code>cutover_complete</code>. Keep the live vault intact. Only when the target is free, place the reviewed copy at <code>~/.keyspout</code> and run <code>ksp setup</code> with the same password. Verify <code>ksp status</code>, then enroll agents again.</p>
+<h3>Reset the Protected vault</h3><p>Reset clears the active vault. Check your independent backup first. Run <code>ksp setup --reset</code> only if you intend to reset. Review the encrypted backup and confirmation prompt. Keep the verified backup path. Run setup again when ready.</p>
+</section>
+<section class="guide" id="before" hidden><small>Docs &nbsp; / &nbsp; <b>Overview</b></small><h1>Open the local UI</h1><div class="block"><div class="bar"><span>❯_ &nbsp; Terminal</span><button>Copy</button></div><pre>ksp ui</pre></div>
+<p>Each account starts its own page with <code>ksp ui</code>. The service binds loopback only
+and prints a URL carrying a per-run bearer token. Keep that URL local. Another
+local account cannot call the service without the token.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Role in the header</th>
+<th>Account in the examples</th>
+<th>Where to start</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Personal</td>
+<td>Your usual account</td>
+<td>Set up or unlock your own vault.</td>
+</tr>
+<tr>
+<td>Protected Operator</td>
+<td><code>myuser</code></td>
+<td>Check the public catalog, request access and run a command.</td>
+</tr>
+<tr>
+<td>Protected Keyspout</td>
+<td><code>keyspout</code></td>
+<td>Unlock the Protected vault, review requests and manage recovery.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Still seeing the old Import page?</strong> Stop the terminal process that started
+the old page with Ctrl+C. Run <code>command -v ksp</code> to check which executable your
+shell selects. Start <code>ksp ui</code> again and open the new page. Unlock the vault
+and look for <strong>Import from Bitwarden</strong> under <strong>Import</strong>. The Operator uses
+<strong>Requests</strong> to ask for access. Only the vault accounts can import.</p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#protected">Protected UI quickstart →</a></div></section>
+<section class="guide" id="11-set-up-a-vault" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Set up a vault</h1><p>On a fresh home the page opens on Setup with the <code>not set up</code> chip.</p>
+<ol>
+<li>Enter the vault password twice. The password is sent once to the local
+service and is never stored by the browser.</li>
+<li>Choose the first agent name and the sweep interval in seconds.</li>
+<li>Choose the vault mode (<code>Personal (this OS account)</code>) and whether to install
+the system sweep job.</li>
+<li>Select <strong>Set up vault</strong>.</li>
+</ol>
+<p><a href="../manual/personal/personal-01-setup.png"><img src="../manual/personal/personal-01-setup.png" alt="Personal Setup form on a fresh vault" /></a></p>
+<p>After setup succeeds the page shows <strong>Vault is set up</strong>. It does not overwrite
+an existing vault. Use the CLI for a second vault in another home.</p>
+<p><a href="../manual/personal/personal-02-setup-complete.png"><img src="../manual/personal/personal-02-setup-complete.png" alt="Personal Setup complete" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#12-open-lock-and-unlock-the-vault">Lock and unlock →</a></div></section>
+<section class="guide" id="12-open-lock-and-unlock-the-vault" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Open, lock and unlock the vault</h1><p>Use the top-right <strong>Lock</strong> control to clear the session. Overview then shows
+the locked summary and the <strong>Unlock this vault</strong> card. Enter the vault password
+and select <strong>Unlock vault</strong>. While the vault is locked, you can still read <strong>Quickstarts</strong>.</p>
+<p><a href="../manual/personal/personal-03-locked.png"><img src="../manual/personal/personal-03-locked.png" alt="Personal Overview while locked" /></a></p>
+<p><a href="../manual/personal/personal-04-unlocked.png"><img src="../manual/personal/personal-04-unlocked.png" alt="Personal Overview after unlock" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#13-read-the-overview-and-refresh-status">Overview and status →</a></div></section>
+<section class="guide" id="13-read-the-overview-and-refresh-status" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Read the Overview and refresh status</h1><p>Overview shows counts for secrets, agents and tokens, plus badges such as
+<code>Vault unlocked</code> or <code>Vault locked</code> and <code>Sweep fresh</code> or <code>Sweep stale</code>. Select
+<strong>Refresh</strong> on the Status card to read the machine state again.</p>
+<p>The Status card mirrors <code>ksp status</code>: Home, Vault ID, Mode, Secrets, Agents and
+Sweeper. The sweep line names the interval and the last proof time. A scheduled
+job is not proof that a sweep ran. Expand <strong>Technical details</strong> for the full
+record.</p>
+<p><a href="../manual/personal/personal-05-status-refreshed.png"><img src="../manual/personal/personal-05-status-refreshed.png" alt="Personal Overview after refreshing status" /></a></p>
+<p>At the end of a workflow the Overview shows the current secret and agent counts
+and the latest sweep proof.</p>
+<p><a href="../manual/personal/personal-19-overview-final.png"><img src="../manual/personal/personal-19-overview-final.png" alt="Personal Overview at the end of the walkthrough" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#14-store-list-reveal-hide-and-remove-secrets">Manage secrets →</a></div></section>
+<section class="guide" id="14-store-list-reveal-hide-and-remove-secrets" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Store, list, reveal, hide and remove secrets</h1><p>Open <strong>Secrets</strong>. The store form appears above the vault list.</p>
+<ol>
+<li>Enter a name and a masked value, then select <strong>Store secret</strong>. Names accept 1 to 128 ASCII letters, digits, dots, underscores or hyphens.</li>
+<li>Select <strong>Reveal</strong> in one row. The eye button changes to <strong>Hide value</strong> beside the value. Revealing another secret clears the first one.</li>
+<li>Select <strong>Hide value</strong> or press Escape to return focus to Reveal. Switching windows, navigating away, filtering or locking also clears the value.</li>
+<li>Check the name in the <strong>Remove</strong> dialog before deleting every version. Copies may survive deletion.</li>
+</ol>
+<p><a href="../manual/personal/personal-07-secrets-list.png"><img src="../manual/personal/personal-07-secrets-list.png" alt="Personal Secrets list" /></a></p>
+<p><a href="../manual/personal/personal-08-secret-stored.png"><img src="../manual/personal/personal-08-secret-stored.png" alt="Personal secret stored" /></a></p>
+<p><a href="../manual/personal/personal-09-secret-revealed.png"><img src="../manual/personal/personal-09-secret-revealed.png" alt="Personal secret revealed" /></a></p>
+<p><a href="../manual/personal/personal-10-secret-hidden.png"><img src="../manual/personal/personal-10-secret-hidden.png" alt="Personal secret hidden" /></a></p>
+<p><a href="../manual/personal/personal-11-secret-removed.png"><img src="../manual/personal/personal-11-secret-removed.png" alt="Personal secret removed" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#15-import-a-env-file-or-bitwarden-vault">Import .env or Bitwarden →</a></div></section>
+<section class="guide" id="15-import-a-env-file-or-bitwarden-vault" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Import a .env file or Bitwarden vault</h1><p>Open <strong>Import</strong> after unlocking. <strong>Choose source</strong> offers a file picker, a
+local path and <strong>Import from Bitwarden</strong>. If you see a previous file result,
+choose <strong>Import another file</strong> to see all three choices again.</p>
+<p><a href="../manual/personal/personal-import-source.png"><img src="../manual/personal/personal-import-source.png" alt="Personal Import with upload, path and Bitwarden options" /></a></p>
+<h4 id="review-a-env-file">Review a <code>.env</code> file</h4>
+<ol>
+<li>Drop a file on <strong>Choose a .env file</strong> or use the file picker. For a file
+on the computer running Keyspout, enter its path and select <strong>Preview path</strong>.
+Use a path if the file or the encoded request exceeds 256 KiB.</li>
+<li>On <strong>Review names</strong>, check the file and the number of secrets. <strong>New</strong> and
+<strong>Existing</strong> appear when Keyspout can compare the vault names. If the
+source is wrong, choose <strong>Change source</strong>. <strong>Cancel</strong> clears the review.</li>
+<li>Select the button with the count, for example <strong>Import 2 secrets</strong>.
+An upload uses the bytes you selected. A path import reads the file again.
+If the names changed, preview it again. Values can change under the same names.</li>
+<li>On <strong>Result</strong>, check <strong>imported</strong> and <strong>unchanged</strong>. Expand <strong>Import details</strong>
+for the CLI result. Choose <strong>View secrets</strong> or <strong>Import another file</strong>.</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Review names</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="../manual/personal/personal-import-review.png" alt="Personal file name review before writing" /></td>
+<td><img src="../manual/personal/personal-import-result.png" alt="Personal import totals and next actions" /></td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../manual/personal/personal-26-import-path-preview.png">Compare a path preview</a>
+with an <a href="../manual/personal/personal-23-import-preview.png">upload preview</a>.
+Check the <a href="../manual/personal/personal-24-import-uploaded.png">upload result</a>
+or <a href="../manual/personal/personal-06-import.png">path result</a> before retrying.</p>
+<p>If the preview shows no names, check the file. If Keyspout cannot read a path,
+check the path in the account running the service. <a href="../manual/personal/personal-25-import-refused.png">See a path error</a>.</p>
+<h4 id="import-passwords-from-bitwarden">Import passwords from Bitwarden</h4>
+<p>The Bitwarden dialog asks once for <strong>all available login passwords</strong>.
+You cannot pick individual items. Bitwarden keeps the originals.</p>
+<ol>
+<li>
+<p>Make sure the Bitwarden CLI (<code>bw</code>) is on your path. Unlock Bitwarden in
+your terminal. Start a fresh UI from that terminal so it inherits the session.</p>
+<pre><code class="language-sh">export BW_SESSION=&quot;$(bw unlock --raw)&quot;
+ksp ui
+</code></pre>
+<p>Keep the session in the terminal. After you stop the UI, run <code>unset BW_SESSION</code>
+to clear the variable from that shell.</p>
+</li>
+<li>
+<p>Unlock Keyspout and choose <strong>Import → Import from Bitwarden</strong>. Check that the
+dialog names the <strong>Personal</strong> vault. Choose <strong>Cancel</strong> or press Escape to
+leave without writing. Select <strong>Import passwords</strong> to proceed.</p>
+<p><a href="../manual/personal/personal-bw-confirm.png"><img src="../manual/personal/personal-bw-confirm.png" alt="Personal confirmation for all available Bitwarden login passwords" /></a></p>
+</li>
+<li>
+<p>Read <strong>Bitwarden import complete</strong>. Expand <strong>Processed names including
+unchanged items</strong> to check the names. <strong>View secrets</strong> opens the list.
+<strong>Import another</strong> returns to the source choices.</p>
+</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Count</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>imported</strong></td>
+<td>Keyspout stored a new password or a new version of a changed password.</td>
+</tr>
+<tr>
+<td><strong>unchanged</strong></td>
+<td>The stored password matched. Keyspout kept the current version.</td>
+</tr>
+<tr>
+<td><strong>skipped</strong></td>
+<td>The item had no login password to copy.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table"><table>
+<thead>
+<tr>
+<th>First import</th>
+<th>Repeat with the same passwords</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="../manual/personal/personal-bw-result.png" alt="First Personal Bitwarden import" /></td>
+<td><img src="../manual/personal/personal-bw-repeat.png" alt="Repeat import with zero new writes" /></td>
+</tr>
+</tbody>
+</table></div>
+<p>If an import fails, check <strong>Secrets</strong> for partial writes before you retry.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../manual/personal/personal-bw-no-bw.png">Missing CLI</a></td>
+<td>Check that <code>command -v bw</code> finds the CLI in the terminal that starts Keyspout.</td>
+</tr>
+<tr>
+<td><a href="../manual/personal/personal-27-import-bitwarden.png">Missing session</a></td>
+<td>Stop the UI. Unlock Bitwarden and start the UI again from the same terminal.</td>
+</tr>
+<tr>
+<td><a href="../manual/personal/personal-bw-invalid-session.png">Invalid session</a></td>
+<td>Get a fresh session and restart the UI. Reloading the browser keeps the old service environment.</td>
+</tr>
+</tbody>
+</table></div>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#16-add-and-remove-agents">Manage agents →</a></div></section>
+<section class="guide" id="16-add-and-remove-agents" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Add and remove agents</h1><p>Open <strong>Agents</strong> to see the public keys a share can be addressed to.</p>
+<ol>
+<li>Enter an agent name and select <strong>Add agent</strong>. The page shows public key
+metadata and the fingerprint.</li>
+<li>To remove an agent, select <strong>Remove</strong> and confirm. Removing an enrollment
+stops future shares. Tokens already issued keep working until their own
+expiry.</li>
+</ol>
+<p><a href="../manual/personal/personal-12-agent-added.png"><img src="../manual/personal/personal-12-agent-added.png" alt="Personal agent added" /></a></p>
+<p><a href="../manual/personal/personal-18-agent-removed.png"><img src="../manual/personal/personal-18-agent-removed.png" alt="Personal agent removed" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#17-create-a-share-inspect-tokens-revoke-and-use-the-token-list">Share and revoke →</a></div></section>
+<section class="guide" id="17-create-a-share-inspect-tokens-revoke-and-use-the-token-list" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Create a share, inspect tokens, revoke and use the token list</h1><p>Open <strong>Shares</strong> to write a sealed token for one agent.</p>
+<ol>
+<li>Enter the secret name, agent name, duration (<code>30m</code>, <code>1h</code> and <code>2d</code> shortcuts
+are provided), uses and optional output path.</li>
+<li>Select <strong>Share secret</strong>. Expand <strong>Share details</strong> for the CLI result. The page shows the command the agent can run.</li>
+<li>Check <strong>Shared tokens</strong> for the active count, uses left and expiry. The page refreshes as tokens expire. <strong>Refresh tokens</strong> checks for changes immediately. <strong>Inspect</strong> toggles the token metadata and its CLI command.</li>
+<li><strong>Run</strong> fills in the selected token and agent. Expired tokens disable Run, Copy and Revoke.</li>
+<li>Choose <strong>Revoke</strong> on a row or supply a path in the revoke form. Check the name, agent and path. <strong>Cancel</strong> keeps the token. <strong>Revoke token</strong> removes the local file. Existing copies may work until expiry.</li>
+</ol>
+<p><a href="../manual/personal/personal-13-share-created.png"><img src="../manual/personal/personal-13-share-created.png" alt="Personal share created" /></a></p>
+<p><a href="../manual/personal/personal-20-token-inspect.png"><img src="../manual/personal/personal-20-token-inspect.png" alt="Personal token inspected from the list" /></a></p>
+<p><a href="../manual/personal/personal-21-run-selected.png"><img src="../manual/personal/personal-21-run-selected.png" alt="Personal run view filled from the selected token" /></a></p>
+<p><a href="../manual/personal/personal-22-revoke-selected.png"><img src="../manual/personal/personal-22-revoke-selected.png" alt="Personal token revoked from the selected row" /></a></p>
+<p><a href="../manual/personal/personal-revoke-confirm.png"><img src="../manual/personal/personal-revoke-confirm.png" alt="Review a revocation" /></a></p>
+<p><a href="../manual/personal/personal-expired.png"><img src="../manual/personal/personal-expired.png" alt="Expired token" /></a></p>
+<p><a href="../manual/personal/personal-15-revoked.png"><img src="../manual/personal/personal-15-revoked.png" alt="Personal token revoked by path" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#18-run-a-command-with-a-token">Run a command →</a></div></section>
+<section class="guide" id="18-run-a-command-with-a-token" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Run a command with a token</h1><p>Open <strong>Run</strong> to deliver a shared secret to a child process through its
+environment. The Run form takes the token path, agent name and command. The
+page invokes <code>ksp run</code> with the reviewed fields and shows the child's exit code
+and output. A successful run consumes one use.</p>
+<p>You can also open the form from a token in the Shares list, as shown in section
+1.7. The outcome below shows the child receiving the shared value and the token
+remaining uses decreasing.</p>
+<p><a href="../manual/personal/personal-14-run.png"><img src="../manual/personal/personal-14-run.png" alt="Personal run result" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#19-maintenance-sweep-reset-and-limits">Maintenance and reset →</a></div></section>
+<section class="guide" id="19-maintenance-sweep-reset-and-limits" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Maintenance: sweep, reset and limits</h1><p>Open <strong>Maintenance</strong>.</p>
+<ul>
+<li>Select <strong>Run sweep now</strong> to remove expired tokens and write a record of the
+sweep. Check <code>ran_at</code>, <code>interval_secs</code> and <code>removed</code>. Deletion is best effort.</li>
+<li>To start over, find <strong>Reset this vault</strong>. Type <code>reset</code> and select <strong>Back up and reset</strong>.
+Keyspout writes and verifies an encrypted backup before it deletes the vault.
+If verification fails, stop and check the backup destination.</li>
+<li>Under <strong>Reset complete</strong>, record the backup path and keep the old password.
+Fill in the Setup form and choose <strong>Set up fresh vault</strong>. Check <strong>Personal vault ready</strong>
+on Overview. Enroll agents again and import the secrets you need.</li>
+</ul>
+<p><a href="../manual/personal/personal-16-sweep.png"><img src="../manual/personal/personal-16-sweep.png" alt="Personal sweep result" /></a></p>
+<p><a href="../manual/personal/personal-28-reset-refused.png"><img src="../manual/personal/personal-28-reset-refused.png" alt="Personal reset refused for a wrong phrase" /></a></p>
+<p><a href="../manual/personal/personal-29-reset-setup.png"><img src="../manual/personal/personal-29-reset-setup.png" alt="Verified backup and fresh setup" /></a></p>
+<p><a href="../manual/personal/personal-29-reset-fresh.png"><img src="../manual/personal/personal-29-reset-fresh.png" alt="Personal fresh vault after reset" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#110-team">Team →</a></div></section>
+<section class="guide" id="110-team" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Team</h1><p>Open <strong>Team</strong> to ask the CLI for team trust. Team trust is not part of this
+release. The page shows the CLI refusal sentence, which explains that how one
+member trusts another member's agent key is still open.</p>
+<p><a href="../manual/personal/personal-17-team-refused.png"><img src="../manual/personal/personal-17-team-refused.png" alt="Personal team refusal" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#21-overview-and-refresh">Overview and status →</a></div></section>
+<section class="guide" id="21-overview-and-refresh" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Overview and refresh</h1><p><a href="#operator-cli">Operator CLI workflows →</a></p><p>Check the binding, accounts and vault ID. <strong>Read status</strong> checks the account
+binding. <strong>Read catalog</strong> reloads public names and approved enrollments.
+Use <strong>Refresh</strong> to update the whole page after the other account acts.</p>
+<p><a href="../manual/operator/operator-01-overview.png"><img src="../manual/operator/operator-01-overview.png" alt="Protected Operator Overview" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#22-agents-and-enrollment-dialog">Enroll an agent →</a></div></section>
+<section class="guide" id="22-agents-and-enrollment-dialog" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Agents and enrollment dialog</h1><ol>
+<li>In <strong>Agents</strong>, select a local agent name or enter a name in the form.
+Check the recipient key and request key for an existing identity.</li>
+<li>Select <strong>Enroll agent</strong>. Verify the name in the dialog and choose <strong>Enroll agent</strong>
+again. <strong>Cancel</strong> or Escape leaves the request unpublished.</li>
+<li>Use <strong>Search local agents</strong> and the state buttons to find an enrollment.
+Compare both fingerprints with the reviewer. Select <strong>Refresh enrollment status</strong>
+after approval. An approved agent can open <strong>New signed request</strong> from its row.</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Agent message</th>
+<th>Next step</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Enroll this agent.</strong></td>
+<td>Submit the enrollment request for this local agent.</td>
+</tr>
+<tr>
+<td><strong>Waiting for Keyspout.</strong></td>
+<td>Ask the Keyspout account to approve the enrollment.</td>
+</tr>
+<tr>
+<td><strong>Verify both fingerprints with Keyspout.</strong></td>
+<td>Stop and compare both keys with the vault owner.</td>
+</tr>
+<tr>
+<td><strong>Ready to request</strong></td>
+<td>Select <strong>New signed request</strong> in the agent’s row to start with that agent.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Select an agent row to see both full fingerprints. Compare the full values
+before you sign. On narrow screens the list keeps the name and state visible.</p>
+<p><a href="screens/operator-02-agents.png"><img src="screens/operator-02-agents.png" alt="Protected Operator Agents" /></a></p>
+<p><a href="screens/operator-03-enroll-dialog.png"><img src="screens/operator-03-enroll-dialog.png" alt="Protected Operator enroll dialog" /></a></p>
+<p><a href="screens/operator-04-agent-enrolled.png"><img src="screens/operator-04-agent-enrolled.png" alt="Protected Operator pending enrollment" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#23-requests-create-restore-search-and-filter">Sign a request →</a></div></section>
+<section class="guide" id="23-requests-create-restore-search-and-filter" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Requests: create, restore, search and filter</h1><ol>
+<li>
+<p>Open <strong>Requests → New signed request</strong>. You can also start from an approved
+agent’s row in <strong>Agents</strong> or a secret in <strong>Overview → Public catalog</strong>.
+The form keeps your selection. For any field you haven’t chosen, it uses
+the first public secret or the first approved local agent, if available.</p>
+</li>
+<li>
+<p>Check <strong>Secret name</strong> and choose an approved local agent from the <strong>Agent</strong>
+dropdown. If no agent is available, check enrollment in <strong>Agents</strong>.
+After approval, select <strong>Refresh enrollment status</strong>.</p>
+</li>
+<li>
+<p>Each new request starts with <strong>Expires after</strong> set to <code>1h</code> and <strong>Uses</strong> set
+to <code>1</code>. Change either limit if needed. Check the secret, agent and limits
+in the summary before you select <strong>Sign request</strong>. <strong>Cancel</strong> or Escape
+closes the form without signing.</p>
+<p><a href="screens/operator-06-new-request-dialog.png"><img src="screens/operator-06-new-request-dialog.png" alt="New signed request with an approved agent, one hour and one use" /></a></p>
+</li>
+<li>
+<p>In <strong>My requests</strong>, select the new row. Check the request ID before sharing
+it with the reviewer. The list survives a restart.</p>
+</li>
+<li>
+<p>Search by secret, agent or request ID. Use <strong>State</strong> to narrow the results.
+Choose <strong>Clear the filter</strong> when no rows match. On narrow screens, <strong>All requests</strong>
+returns to the search field and keeps your filters.</p>
+</li>
+<li>
+<p>Read the update time below the list. If the read failed, select <strong>Retry</strong>.
+Use <strong>Refresh status</strong> to check the selected request before fetching.</p>
+</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Next action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>pending</strong></td>
+<td>Wait for the Keyspout account to decide.</td>
+</tr>
+<tr>
+<td><strong>approved</strong></td>
+<td>Check the expiry and uses. Fetch the token while it is valid.</td>
+</tr>
+<tr>
+<td><strong>fetched</strong></td>
+<td>Select <strong>Run fetched token</strong>. Fetching uses none of the allowed runs.</td>
+</tr>
+<tr>
+<td><strong>denied</strong></td>
+<td>The reviewer declined the request. No token exists for it.</td>
+</tr>
+<tr>
+<td><strong>expired</strong></td>
+<td>Sign a new request if you still need access.</td>
+</tr>
+</tbody>
+</table></div>
+<p>If the page reports a key mismatch, stop and compare both fingerprints under
+<strong>Agents</strong>. If the list is stale, Keyspout disables fetching and running from
+the selected request until you get a fresh result.</p>
+<p>Choose <strong>all</strong> to clear the state restriction. The detail pane shows the
+steps <strong>Signed → Approved → Fetched → Run</strong>. Use the message below the steps
+to see what you can do now.</p>
+<p><a href="screens/operator-05-requests.png"><img src="screens/operator-05-requests.png" alt="Protected Operator Requests list" /></a></p>
+<p><a href="screens/operator-07-request-created.png"><img src="screens/operator-07-request-created.png" alt="Protected Operator request created" /></a></p>
+<p><a href="screens/operator-08-requests-restored.png"><img src="screens/operator-08-requests-restored.png" alt="Protected Operator request list restored after reload" /></a></p>
+<p><a href="screens/operator-09-search-empty.png"><img src="screens/operator-09-search-empty.png" alt="Protected Operator request search empty state" /></a></p>
+<p><a href="screens/operator-10-state-filter.png"><img src="screens/operator-10-state-filter.png" alt="Protected Operator pending state filter" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#24-review-an-approved-request-fetch-its-token-and-run-it">Fetch and run →</a></div></section>
+<section class="guide" id="24-review-an-approved-request-fetch-its-token-and-run-it" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Review an approved request, fetch its token and run it</h1><ol>
+<li>In <strong>Requests</strong>, open the approved row. Check the secret, agent, use count
+and expiry. Choose <strong>Fetch approved token</strong>. Verify the request ID and agent
+in the dialog. Confirm to copy the verified token into the agent’s private
+directory. <strong>Cancel</strong> leaves the token available to fetch.</li>
+<li>Select <strong>Run fetched token</strong>. Keyspout selects that token for you. If you
+open <strong>Run</strong> directly, match the secret, agent and <strong>Request ID</strong> to your
+approval. Choose <strong>Select</strong> and check that the button reads <strong>Selected</strong>.</li>
+<li>Choose <strong>More info</strong> to check the full token path, expiry, share reference
+and request digest. <strong>Uses</strong> shows the approved limit. It does not track
+remaining uses. Select <strong>Close details</strong>. Expand <strong>Advanced token path and
+agent</strong> only if you need to enter a path or agent manually.</li>
+<li>Enter the command. Read <strong>Reviewed arguments</strong> to check how Keyspout split
+it. Select <strong>Review and run</strong>. Check the command and token once more.
+<strong>Cancel</strong> or Escape consumes no use. <strong>Run command</strong> starts the child.</li>
+<li>Read the exit status. Output starts hidden because a command can print
+secrets. Select <strong>Show output</strong> in private, then <strong>Hide output</strong>. Changing
+the target or leaving the view clears the result. If <code>env</code> prints only
+<code>NAME=</code>, the assignment is empty. Check the version that Keyspout shared.
+Updating a secret does not change a token for an earlier version.</li>
+</ol>
+<p><a href="screens/operator-11-request-approved.png"><img src="screens/operator-11-request-approved.png" alt="Protected Operator approved request detail" /></a></p>
+<p><a href="screens/operator-12-fetch-dialog.png"><img src="screens/operator-12-fetch-dialog.png" alt="Protected Operator fetch confirmation dialog" /></a></p>
+<p><a href="screens/operator-13-request-fetched.png"><img src="screens/operator-13-request-fetched.png" alt="Protected Operator request fetched" /></a></p>
+<p><a href="screens/operator-14-run-view.png"><img src="screens/operator-14-run-view.png" alt="Run with the secret, agent and request ID on the selected token" /></a></p>
+<p><a href="screens/operator-token-details.png"><img src="screens/operator-token-details.png" alt="More info shows the full token path and approved limits" /></a></p>
+<p><a href="screens/operator-15-run-dialog.png"><img src="screens/operator-15-run-dialog.png" alt="Protected Operator run confirmation dialog" /></a></p>
+<p><a href="../manual/operator/operator-16-run-result.png"><img src="../manual/operator/operator-16-run-result.png" alt="Protected Operator run result" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#25-settings-and-team">Settings and Team →</a></div></section>
+<section class="guide" id="25-settings-and-team" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Settings and Team</h1><p>Open <strong>Settings → Account and install</strong> to check the account and installation.
+Under <strong>UI preferences</strong>, enter a <strong>Default command for Run</strong> and select
+<strong>Save preference</strong>. The browser saves this text. Use only a command with
+nonsecret arguments. Select <strong>Clear default</strong> to start with a blank command.</p>
+<p>Open the Team card under Settings and select <strong>Ask the CLI</strong> to show the team
+refusal. Team trust is not in this release, so no team trust is published.</p>
+<p><a href="../manual/operator/operator-17-settings.png"><img src="../manual/operator/operator-17-settings.png" alt="Protected Operator Settings preference" /></a></p>
+<p><a href="../manual/operator/operator-18-team-refusal.png"><img src="../manual/operator/operator-18-team-refusal.png" alt="Protected Operator team refusal" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#31-unlock-lock-and-the-password-cache">Unlock the vault →</a></div></section>
+<section class="guide" id="31-unlock-lock-and-the-password-cache" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Unlock, lock and the password cache</h1><p><a href="#keyspout-cli">Keyspout CLI workflows →</a></p><p>The locked window shows only <strong>Unlock Keyspout</strong>. Enter the vault password
+and choose <strong>Unlock</strong>. If the cache is on, the header shows the time left.
+When you finish, choose <strong>Lock</strong>. The service also clears the password when
+the timer expires or the service stops.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>How often should Keyspout ask?</th>
+<th>What to select</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Once for a timed session</td>
+<td>On <strong>Password cache</strong>, enter the lifetime in minutes or pick a preset. Select <strong>Save cache setting</strong>. The new duration applies at the next unlock.</td>
+</tr>
+<tr>
+<td>Once per action</td>
+<td>Choose <strong>Off</strong> and <strong>Save cache setting</strong>. Lock the session. Unlock to see the workspace. Each vault action still requires its own password.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Lock and expiry remove the workspace. Unlock again to continue.
+When caching is off, Keyspout clears the password field as each action starts.</p>
+<p><a href="../manual/keyspout/keyspout-01-locked.png"><img src="../manual/keyspout/keyspout-01-locked.png" alt="Protected Keyspout locked" /></a></p>
+<p><a href="../manual/keyspout/keyspout-20-overview-unlocked.png"><img src="../manual/keyspout/keyspout-20-overview-unlocked.png" alt="Protected Keyspout Overview unlocked" /></a></p>
+<p><a href="../manual/keyspout/keyspout-03-cache-off.png"><img src="../manual/keyspout/keyspout-03-cache-off.png" alt="Protected Keyspout cache turned off" /></a></p>
+<p><a href="../manual/keyspout/keyspout-04-cache-settings.png"><img src="../manual/keyspout/keyspout-04-cache-settings.png" alt="Protected Keyspout cache setting saved" /></a></p>
+<p><a href="../manual/keyspout/keyspout-14-action-password.png"><img src="../manual/keyspout/keyspout-14-action-password.png" alt="Protected Keyspout password field with caching off" /></a></p>
+<p><a href="../manual/keyspout/keyspout-15-per-action-reveal.png"><img src="../manual/keyspout/keyspout-15-per-action-reveal.png" alt="Protected Keyspout per-action password reveal" /></a></p>
+<p>Open <strong>Quickstarts</strong> to check the last decision. <strong>Review queue</strong> opens incoming
+requests. <strong>Read status</strong> updates the vault ID, agent counts and sweep history.
+If the page reports a staged restore or migration, open <strong>Recovery</strong> and check
+the destination before you continue.</p>
+<p><a href="../manual/keyspout/keyspout-02-unlocked.png"><img src="../manual/keyspout/keyspout-02-unlocked.png" alt="Protected Keyspout Overview after unlock and status" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#32-review-approve-and-deny-signed-requests">Review a request →</a></div></section>
+<section class="guide" id="32-review-approve-and-deny-signed-requests" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Review, approve and deny signed requests</h1><p>A cached unlock opens <strong>Requests</strong> when work is waiting. You can also choose
+<strong>Review queue</strong> on Overview. A review pins one version of a secret to one
+signed request. It gives you time to check what the agent would receive.</p>
+<ol>
+<li>Choose <strong>List requests</strong>. Check the last read time. Search by secret, agent
+or request ID. If nothing matches, <strong>Clear search</strong> restores the list.
+If you see <strong>Stale queue</strong>, select <strong>List requests</strong> again.
+Review stays disabled until the read succeeds.</li>
+<li>Click the row or select <strong>Review</strong>. To find an ID, paste it into search.
+The selected row turns green. The details show progress until the CLI
+verifies the signature and pins the exact Record.</li>
+<li>Check <strong>Secret</strong>, <strong>Agent</strong>, the pinned version and <strong>Uses</strong>. <strong>Decide by</strong>
+is your deadline to approve or deny. <strong>Share expiry</strong> is the deadline
+for the agent to use the token.</li>
+<li>Expand <strong>Request ID, fingerprints and digests</strong>. Match the request ID
+with the Operator’s request. Compare both key fingerprints with the
+enrollment. Check the record ID and digests.</li>
+<li>Select <strong>Approve and issue token</strong> or <strong>Deny request</strong>. Check the summary
+in the dialog. You can expand the same details here. Enter the vault
+password if prompted. Confirm with the same button label. Escape or
+<strong>Cancel</strong> leaves the request pending.</li>
+<li>Check the decision message above the queue. Approval lets the Operator
+fetch the token. Denial issues no token. Both remove the pending row.</li>
+</ol>
+<p>If the review expires or the request changes, reload the queue and review
+the current record again. Changing the search clears the pinned review.
+On a narrow screen <strong>All requests</strong> takes you back to the list.</p>
+<p><a href="screens/keyspout-05-requests.png"><img src="screens/keyspout-05-requests.png" alt="Protected Keyspout pending requests" /></a></p>
+<p><a href="screens/keyspout-06-review-detail.png"><img src="screens/keyspout-06-review-detail.png" alt="Protected Keyspout review detail with pinned Record" /></a></p>
+<p><a href="screens/keyspout-07-approve-dialog.png"><img src="screens/keyspout-07-approve-dialog.png" alt="Protected Keyspout approve confirmation dialog" /></a></p>
+<p><a href="screens/keyspout-08-approved.png"><img src="screens/keyspout-08-approved.png" alt="Protected Keyspout request approved" /></a></p>
+<p><a href="screens/keyspout-09-deny-review.png"><img src="screens/keyspout-09-deny-review.png" alt="Protected Keyspout deny review detail" /></a></p>
+<p><a href="screens/keyspout-10-deny-dialog.png"><img src="screens/keyspout-10-deny-dialog.png" alt="Protected Keyspout deny confirmation dialog" /></a></p>
+<p><a href="screens/keyspout-11-denied.png"><img src="screens/keyspout-11-denied.png" alt="Protected Keyspout request denied" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#33-agents-list-approve-enrollment-and-remove-enrollment">Approve enrollment →</a></div></section>
+<section class="guide" id="33-agents-list-approve-enrollment-and-remove-enrollment" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Agents: list, approve enrollment and remove enrollment</h1><p>Open <strong>Agents</strong>. The number beside <strong>Agents</strong> counts pending enrollments.
+The number beside <strong>Requests</strong> counts signed requests for a share.
+Either account can use <strong>Refresh</strong> after the other account acts.</p>
+<ol>
+<li>Choose <strong>Pending</strong> and select the agent. Search by name if needed.
+On a phone, choose <strong>All agents</strong> to return to the list.</li>
+<li>Compare the recipient and request fingerprints with the Operator through a
+separate trusted channel. Check every digit of both fingerprints.</li>
+<li>Check <strong>I compared both fingerprints with the Operator</strong>. Select
+<strong>Review enrollment</strong>. Read the name and fingerprints again. Confirm
+<strong>Approve enrollment</strong>. Approval moves the agent to <strong>Enrolled</strong>.
+Each share still requires a separate decision.</li>
+<li>Ask the Operator to refresh <strong>Agents</strong>. Both accounts must see matching keys
+before the Operator signs the first request.</li>
+</ol>
+<p><strong>Key mismatch</strong> shows the incoming and enrolled keys together. Stop and
+verify the two identities. Keyspout blocks replacement. If the file changed
+during review, refresh and check the new fingerprints. A failed read blocks
+approval until a successful refresh.</p>
+<p>To stop new shares, choose <strong>Enrolled</strong> and select the name. Choose
+<strong>Remove enrollment</strong> and confirm. Existing tokens may still work until
+expiry. Removal keeps the Operator's public request. It can appear under
+<strong>Pending</strong> again. Verify both keys before you approve it again.</p>
+<p><a href="../manual/keyspout/keyspout-21-agents.png"><img src="../manual/keyspout/keyspout-21-agents.png" alt="Protected Keyspout Agents list" /></a></p>
+<p><a href="../manual/keyspout/keyspout-22-agent-approved.png"><img src="../manual/keyspout/keyspout-22-agent-approved.png" alt="Protected Keyspout enrollment approved" /></a></p>
+<p><a href="../manual/keyspout/keyspout-23-agent-removed.png"><img src="../manual/keyspout/keyspout-23-agent-removed.png" alt="Protected Keyspout enrollment removed" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#34-secrets-list-reveal-store-a-version-and-remove">Manage secrets →</a></div></section>
+<section class="guide" id="34-secrets-list-reveal-store-a-version-and-remove" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Secrets: list, reveal, store a version and remove</h1><p>Open <strong>Secrets</strong>. Use <strong>Refresh</strong> to list names if the cache is off.
+<strong>Reveal</strong> opens a progress panel. <strong>Cancel</strong> discards a late reply.
+The 15-second timer starts when the value appears.
+Type part of a name in <strong>Filter secret names</strong>. Check the version on the
+target row. On a phone, read the label beside each icon. On a desktop, hover to read the action.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>+ New secret</strong> above the list</td>
+<td>Enter a public name and a masked value. Choose <strong>Create secret</strong>. An existing name can create another version.</td>
+</tr>
+<tr>
+<td><strong>Reveal</strong> (eye)</td>
+<td>Shows one value for 15 seconds. <strong>Hide value</strong>, Escape, blur, leaving the view, Lock or session expiry clears it.</td>
+</tr>
+<tr>
+<td><strong>Update</strong> (pencil)</td>
+<td>Keeps the selected name fixed. Enter the new value and choose <strong>Save new version</strong>.</td>
+</tr>
+<tr>
+<td><strong>Delete</strong> (trash)</td>
+<td>Type the exact name from the dialog. <strong>Remove all versions</strong> deletes the local history. Backups and issued tokens can still hold copies.</td>
+</tr>
+</tbody>
+</table></div>
+<p>With caching off, enter the vault password for each action. After a write,
+refresh the list before choosing another row. Use <a href="#35-import-env-files-and-bitwarden-logins">Import</a>
+to review names from a file or copy Bitwarden passwords.</p>
+<p><a href="../manual/keyspout/keyspout-24-secrets-list.png"><img src="../manual/keyspout/keyspout-24-secrets-list.png" alt="Protected Keyspout Secrets list" /></a></p>
+<p><a href="../manual/keyspout/keyspout-12-secret-revealed.png"><img src="../manual/keyspout/keyspout-12-secret-revealed.png" alt="Protected Keyspout secret revealed" /></a></p>
+<p><a href="../manual/keyspout/keyspout-13-secret-hidden.png"><img src="../manual/keyspout/keyspout-13-secret-hidden.png" alt="Protected Keyspout secret hidden" /></a></p>
+<p><a href="../manual/keyspout/keyspout-25-secret-stored.png"><img src="../manual/keyspout/keyspout-25-secret-stored.png" alt="Protected Keyspout secret stored" /></a></p>
+<p><a href="../manual/keyspout/keyspout-26-secret-removed.png"><img src="../manual/keyspout/keyspout-26-secret-removed.png" alt="Protected Keyspout secret removed" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#35-import-env-files-and-bitwarden-logins">Import .env or Bitwarden →</a></div></section>
+<section class="guide" id="35-import-env-files-and-bitwarden-logins" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Import .env files and Bitwarden logins</h1><p>Open <strong>Import</strong> in the <strong>Protected Keyspout app</strong>. The Operator can read
+the names you add. Check that you can share each name before importing.</p>
+<h4 id="paste-env-contents">Paste .env contents</h4>
+<ol>
+<li>Under <strong>Choose a source</strong>, select <strong>Paste .env</strong>.</li>
+<li>Copy the file contents and paste them into the field, one <code>NAME=value</code>
+pair per line. The field stays blank by design. Keyspout immediately
+previews the names below it without showing the values.</li>
+<li>Check the names and count. Select <strong>Import 2 secrets</strong> for the example
+below. The button shows the count for your paste. To start over, choose
+<strong>Clear preview</strong> or switch sources.</li>
+<li>When <strong>Import complete</strong> appears, select <strong>Open secret list</strong>. A changed
+value creates a new version.</li>
+</ol>
+<p><a href="screens/keyspout-paste.png"><img src="screens/keyspout-paste.png" alt="Paste .env preview with two names and no values" /></a></p>
+<h4 id="import-a-env-file-into-the-protected-vault">Import a .env file into the Protected vault</h4>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>How to preview</th>
+<th>What Keyspout imports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Upload file</strong></td>
+<td>Drop a file on the upload area or select <strong>Choose file</strong>.</td>
+<td>The text you reviewed, just as with <strong>Paste .env</strong>.</td>
+</tr>
+<tr>
+<td><strong>File path</strong></td>
+<td>Enter a path the Keyspout account can read. Select <strong>Preview names</strong>.</td>
+<td>The values on disk at import time. If the names change, preview again.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Check the source and names. Select the <strong>Import</strong> button with the secret
+count. Editing a path clears the preview. If Keyspout refuses a path, check
+the filename and the Keyspout account’s access. After import, select
+<strong>Open secret list</strong> to check the result.</p>
+<p><a href="screens/keyspout-27-import.png"><img src="screens/keyspout-27-import.png" alt="File path selected under Choose a source" /></a></p>
+<p><a href="screens/keyspout-28-import-path-preview.png"><img src="screens/keyspout-28-import-path-preview.png" alt="Protected Keyspout path preview" /></a></p>
+<p><a href="screens/keyspout-29-import-path-imported.png"><img src="screens/keyspout-29-import-path-imported.png" alt="Protected Keyspout path import result" /></a></p>
+<p><a href="screens/keyspout-30-import-upload-preview.png"><img src="screens/keyspout-30-import-upload-preview.png" alt="Protected Keyspout upload preview" /></a></p>
+<p><a href="screens/keyspout-31-import-upload-committed.png"><img src="screens/keyspout-31-import-upload-committed.png" alt="Protected Keyspout upload import committed" /></a></p>
+<p><a href="screens/keyspout-32-import-refused.png"><img src="screens/keyspout-32-import-refused.png" alt="Protected Keyspout import refusal for a missing path" /></a></p>
+<h4 id="import-bitwarden-logins-into-the-protected-vault">Import Bitwarden logins into the Protected vault</h4>
+<ol>
+<li>
+<p>Use a verified <code>bw</code> executable that the Operator cannot change. Unlock Bitwarden as <strong>Keyspout</strong> and start
+<code>ksp ui</code> in the same terminal with <code>BW_SESSION</code> set. Follow the
+<a href="#import-passwords-from-bitwarden">session steps</a> in that account.</p>
+</li>
+<li>
+<p>Choose <strong>Import → Bitwarden → Import from Bitwarden</strong>. Check the <strong>Protected</strong> destination
+and the warning about public names. Cancel if any login name must stay private.
+<strong>Import passwords</strong> copies all available login passwords.</p>
+<p><a href="../manual/keyspout/keyspout-bw-live-scope.png"><img src="../manual/keyspout/keyspout-bw-live-scope.png" alt="Protected Bitwarden confirmation with destination and public name warning" /></a></p>
+</li>
+<li>
+<p>Compare the <a href="#import-passwords-from-bitwarden">result counts</a> with the
+source. Expand the processed names and choose <strong>View secrets</strong> to verify
+the new versions. <strong>Import another</strong> starts another import.</p>
+</li>
+</ol>
+<div class="table"><table>
+<thead>
+<tr>
+<th>First import</th>
+<th>Repeat import</th>
+<th>View secrets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="../manual/keyspout/keyspout-bw-live-first.png" alt="Protected import results" /></td>
+<td><img src="../manual/keyspout/keyspout-bw-live-repeat.png" alt="Unchanged logins on repeat" /></td>
+<td><img src="../manual/keyspout/keyspout-bw-live-secrets.png" alt="Protected list after import" /></td>
+</tr>
+</tbody>
+</table></div>
+<p>If the import stops, check <strong>Secrets</strong> before retrying. For a
+<a href="../manual/keyspout/keyspout-bw-missing-refusal.png">missing CLI</a> or
+<a href="screens/keyspout-33-import-bitwarden.png">failed trust check</a>,
+verify the executable as Keyspout. For a <a href="../manual/keyspout/keyspout-bw-locked-refusal.png">locked vault</a>
+or an <a href="../manual/keyspout/keyspout-bw-expired-refusal.png">invalid session</a>,
+unlock Bitwarden again and restart the service from that terminal.</p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#36-recovery-backup-restore-migrate-and-reset">Backup and recovery →</a></div></section>
+<section class="guide" id="36-recovery-backup-restore-migrate-and-reset" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Recovery: backup, restore, migrate and reset</h1><p>Open <strong>Recovery</strong> as Keyspout. The file and folder buttons open macOS
+dialogs on the Keyspout account’s active desktop. If you run Keyspout
+without a desktop, enter full paths in the fields instead. Use paths on
+the computer running <code>ksp ui</code>.</p>
+<p>Choosing a path only fills the field. Restore and migration create a
+separate copy. The current vault stays active until you adopt the copy
+during setup. Old tokens and private keys stay inactive.</p>
+<p><a href="screens/keyspout-16-recovery.png"><img src="screens/keyspout-16-recovery.png" alt="Recovery with Save as, Choose file, Choose folder and Choose parent" /></a></p>
+<h4 id="backup">Backup</h4>
+<ol>
+<li>Under <strong>Create a backup</strong>, select <strong>Save as…</strong>. Choose a new filename
+and check the path in <strong>New backup file</strong>.</li>
+<li>Select <strong>Write verified backup</strong>. Wait for <strong>Verified backup written</strong>
+below the button. Keep the password you used for the backup.</li>
+<li>If the file already exists, choose another name. Keyspout leaves the
+existing backup in place.</li>
+</ol>
+<p><a href="screens/keyspout-35-backup-written.png"><img src="screens/keyspout-35-backup-written.png" alt="Protected Keyspout verified backup written" /></a></p>
+<h4 id="restore-into-a-fresh-directory">Restore into a fresh directory</h4>
+<ol>
+<li>Under <strong>Restore a backup</strong>, select <strong>Choose file</strong> beside <strong>Backup
+archive</strong>. If the field was empty when you wrote a backup, Keyspout
+fills it with that backup’s path. Check which archive you want to restore.</li>
+<li>Beside <strong>New restore folder</strong>, select <strong>Choose parent</strong>. Keyspout adds
+<code>keyspout-restored</code> to the path. Edit the name if that folder exists.</li>
+<li>Select <strong>Review restore</strong>. Check the archive and destination. Choose
+<strong>Restore staged copy</strong> to proceed. Escape or <strong>Cancel</strong> closes the
+dialog without creating a copy.</li>
+<li>Check the destination and vault ID under <strong>Staged copy verified</strong>.</li>
+</ol>
+<p><a href="screens/keyspout-36-restore-dialog.png"><img src="screens/keyspout-36-restore-dialog.png" alt="Protected Keyspout restore confirmation dialog" /></a></p>
+<p><a href="screens/keyspout-37-restore-staged.png"><img src="screens/keyspout-37-restore-staged.png" alt="Protected Keyspout restore staged card" /></a></p>
+<p>Check the path and vault ID before you adopt the copy in setup.
+<strong>Clear staged notice</strong> hides the message. The copy stays on disk.</p>
+<p><a href="screens/keyspout-17-restore-dialog.png"><img src="screens/keyspout-17-restore-dialog.png" alt="Protected Keyspout restore dialog cancelled with dummy paths" /></a></p>
+<h4 id="stage-a-personal-migration">Stage a Personal migration</h4>
+<ol>
+<li>Under <strong>Migrate a Personal vault</strong>, select <strong>Choose folder</strong> beside
+<strong>Personal vault folder</strong>. Choose the folder that holds the Personal vault.</li>
+<li>Beside <strong>New Protected folder</strong>, select <strong>Choose parent</strong>. Keyspout
+suggests <code>keyspout-migrated</code> inside that folder. Edit the destination
+if needed. The new folder must not already exist.</li>
+<li>Select <strong>Review migration</strong>. Check both paths. Choose <strong>Stage migration</strong>
+to proceed. Escape or <strong>Cancel</strong> leaves the vault unchanged.</li>
+<li>Check the staged path and vault ID. Follow the instructions on the card
+to stop the old Personal sweep job and adopt the copy during setup.</li>
+</ol>
+<p><a href="screens/keyspout-38-migrate-dialog.png"><img src="screens/keyspout-38-migrate-dialog.png" alt="Protected Keyspout migration confirmation dialog" /></a></p>
+<p><a href="screens/keyspout-39-migrate-staged.png"><img src="screens/keyspout-39-migrate-staged.png" alt="Protected Keyspout migration staged card" /></a></p>
+<h4 id="reset-the-protected-vault">Reset the Protected vault</h4>
+<ol>
+<li>Open <strong>Recovery → Reset vault…</strong>. Check that you intend to delete the
+Protected vault and its enrollment state. <strong>Cancel</strong> leaves the vault in place.</li>
+<li>Type <code>reset</code> exactly. Enter the vault password if prompted. Choose <strong>Reset vault</strong>.</li>
+<li>Keyspout writes and verifies an encrypted backup before deleting the old
+vault. If backup fails, the original vault stays in place. Resolve the
+backup error before you retry.</li>
+<li>Under <strong>Reset complete</strong>, record the path beside <strong>Backup kept at</strong>.
+Keep the old password for the backup. Reset leaves you without a vault.</li>
+<li>Run <code>ksp setup</code> again as Keyspout to create a fresh vault. Enroll the
+agents again and import the secrets you need.</li>
+</ol>
+<p><a href="screens/keyspout-18-reset-dialog.png"><img src="screens/keyspout-18-reset-dialog.png" alt="Protected Keyspout reset dialog with submit disabled" /></a></p>
+<p><a href="screens/keyspout-19-reset-dialog-ready.png"><img src="screens/keyspout-19-reset-dialog-ready.png" alt="Protected Keyspout reset dialog enabled by the exact phrase" /></a></p>
+<p><a href="screens/keyspout-43-reset-complete.png"><img src="screens/keyspout-43-reset-complete.png" alt="Protected Keyspout reset complete" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#37-maintenance-sweep-team-and-security-limits">Maintenance and limits →</a></div></section>
+<section class="guide" id="37-maintenance-sweep-team-and-security-limits" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Maintenance: sweep, team and security limits</h1><p>Open <strong>Maintenance</strong>.</p>
+<ul>
+<li>Select <strong>Run sweep now</strong> to remove expired tokens and terminal review
+artifacts and write the sweep proof. The outcome reports <code>ran_at</code>,
+<code>interval_secs</code> and <code>removed</code>. A sweep records what it checked. Copies may survive deletion.</li>
+<li>Select <strong>Ask the CLI</strong> in the Team card to read why team trust is unavailable.</li>
+<li>The <strong>Security limits</strong> card states the boundaries: best-effort deletion,
+required attendance for Protected approval, and the cached-password rule.</li>
+</ul>
+<p><a href="../manual/keyspout/keyspout-40-maintenance.png"><img src="../manual/keyspout/keyspout-40-maintenance.png" alt="Protected Keyspout Maintenance view" /></a></p>
+<p><a href="../manual/keyspout/keyspout-41-sweep.png"><img src="../manual/keyspout/keyspout-41-sweep.png" alt="Protected Keyspout sweep result" /></a></p>
+<p><a href="../manual/keyspout/keyspout-42-team.png"><img src="../manual/keyspout/keyspout-42-team.png" alt="Protected Keyspout team refusal" /></a></p>
+
+    <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#start">Get started →</a></div></section>
+</article></main><footer><span>Keyspout · Design preview</span><a href="../docs/index.html">Documentation</a><a href="../readme.html">README</a><a href="../index.html">Overview ↑</a></footer><script src="../review.js"></script></html>

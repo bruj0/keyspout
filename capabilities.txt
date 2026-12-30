@@ -1,0 +1,47 @@
+# Existing Keyspout NG CLI capabilities at baseline 2a75458.
+# Screen contracts may bind only to these current commands or to explicitly
+# marked planned capabilities in WORKFLOWS.md. Planned entries are not claims
+# that the command exists yet.
+status
+setup
+install
+secret set
+secret get
+secret list
+secret rm
+import
+import --from bitwarden
+agent add
+agent list
+agent rm
+agent enroll
+agent approve
+share
+share catalog
+share request
+share requests
+share review
+share approve
+share deny
+share status
+share fetch
+revoke
+run
+sweep
+team list
+team join
+team members
+team leave
+backup
+restore
+migrate
+ui
+
+# Planned capabilities required by the accepted master; implementation-gated.
+share list
+share inspect
+share requests-own
+ui session
+ui settings
+ui import-upload
+ui confirmation

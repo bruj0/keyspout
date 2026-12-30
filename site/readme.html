@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>README · Keyspout</title><link rel="stylesheet" href="style.css"><link rel="icon" href="mark.svg"><header><nav><a class="brand" href="index.html"><img src="mark.svg" alt="">Keyspout</a><a href="index.html" class="">Overview</a><a href="docs/index.html" class="">Docs</a><a href="readme.html" class="active">README</a><a class="btn" href="docs/index.html#start">Get started →</a></nav></header><main class="read"><div class="bar">bruj0 / keyspout &nbsp; · &nbsp; README.md<a href="README.md">Source ↗</a></div><div align="center">
+<img src="mark.svg" width="72" alt="">
+<h1>Keyspout</h1>
+<p><strong>Give one agent one secret for one run.</strong></p>
+<p>A local vault and a command-line tool for macOS.</p>
+<p><a href="docs/index.html">Get started</a> · <a href="index.html">See the walkthrough</a> · <a href="docs/index.html#install">Releases</a></p>
+</div>
+<p><img src="requests.png" alt="Protected mode with sample requests in the Keyspout account" /></p>
+<h2 id="contents">Contents</h2>
+<p><a href="#quick-start">Quick start</a> · <a href="#platforms">Platforms</a> · <a href="#integrations">Integrations</a> · <a href="#why-keyspout">Why Keyspout</a> · <a href="#how-it-works">How it works</a> · <a href="#cli-reference">CLI reference</a> · <a href="#upgrading">Upgrading</a> · <a href="#development">Development</a> · <a href="#security">Security</a> · <a href="#license">License</a></p>
+<h2 id="quick-start">Quick start</h2>
+<blockquote>
+<p>Preview for a fresh account. The next release is in review. If you have Keyspout v1, keep your current installation and vault intact.</p>
+</blockquote>
+<p>After you install the new system binary, check which copy your shell uses. Use a fresh account on a Mac without an existing Protected setup.</p>
+<pre><code class="language-sh">command -v ksp
+ksp --version
+ksp install --agent cursor
+ksp status
+</code></pre>
+<p>Confirm only if the installer shows Personal. Enter your new vault password twice. Create a test value locally and give the cursor agent one use within an hour.</p>
+<pre><code class="language-sh">openssl rand -hex 16 | ksp secret set API_KEY
+ksp share API_KEY --with cursor --for 1h --uses 1
+</code></pre>
+<p>Run a child process that checks for the value without printing it.</p>
+<pre><code class="language-sh">ksp run --token ~/.keyspout/shares/API_KEY-cursor.ksp -- sh -c 'test -n &quot;$API_KEY&quot; &amp;&amp; echo Ready'
+</code></pre>
+<p>Expect <strong>Ready</strong>. The first run consumes the token. Repeat the command to check that the second run fails.</p>
+<h2 id="platforms">Platforms</h2>
+<p>Start with Personal mode on macOS. Protected mode needs a separate standard account named <code>keyspout</code>. Both accounts use the same system binary.</p>
+<h2 id="integrations">Integrations</h2>
+<p>Preview names with <code>ksp import --preview .env</code>. Review the list before you import. For Bitwarden, open the import view with <code>ksp ui</code> and check the scope before confirming.</p>
+<h2 id="why-keyspout">Why Keyspout</h2>
+<p>A build needs a registry token. Your project file also contains a database password. Share the registry token by name and keep the database password in the vault.</p>
+<h2 id="how-it-works">How it works</h2>
+<p>The vault owner signs a token for the agent’s key. The token carries an expiry and a use limit. The CLI checks the token and gives the child process the named value in its environment.</p>
+<h3>How secrets are protected</h3>
+<p>Personal mode shares an account with the agent. Protected mode keeps the vault under a separate account. The owner reviews signed requests. Secret names in the Protected catalog are visible to the Operator.</p>
+<h3>Demo</h3>
+<p>Open <code>ksp ui</code> in the vault account to review requests. <a href="docs/index.html#protected">Walk through both roles</a>.</p>
+<h2 id="cli-reference">CLI reference</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ksp status</code></td>
+<td>Check mode and sweep status</td>
+</tr>
+<tr>
+<td><code>ksp secret list</code></td>
+<td>List names and versions</td>
+</tr>
+<tr>
+<td><code>ksp share --help</code></td>
+<td>Choose a recipient and limits</td>
+</tr>
+<tr>
+<td><code>ksp token list</code></td>
+<td>Check Personal tokens</td>
+</tr>
+<tr>
+<td><code>ksp revoke --help</code></td>
+<td>Withdraw a token</td>
+</tr>
+<tr>
+<td><code>ksp sweep</code></td>
+<td>Refresh the sweep proof</td>
+</tr>
+<tr>
+<td><code>ksp ui</code></td>
+<td>Open the local interface</td>
+</tr>
+</tbody>
+</table>
+<h2 id="upgrading">Upgrading</h2>
+<p>Keep a separate backup of your v1 vault. Wait for a tested migration guide before pointing a new binary at existing data.</p>
+<h2 id="development">Development</h2>
+<p>The Rust workspace separates token rules in <code>keyspout-core</code>, storage in <code>keyspout-store</code> and commands in <code>keyspout-cli</code>. The local interface lives in <code>web/</code>.</p>
+<pre><code class="language-sh">cargo build --locked --release -p keyspout-cli
+cargo test --workspace &lt; /dev/null
+</code></pre>
+<h2 id="security">Security</h2>
+<p>A child can print or save a value. Expiry cannot recall a copy. Only run commands you trust. Report vulnerabilities privately. Keep credentials and vault files out of reports.</p>
+<h2 id="license">License</h2>
+<p>The workspace declares MIT. Check the release license before redistribution.</p>
+</main><footer><span>Keyspout · Design preview</span><a href="docs/index.html">Documentation</a><a href="readme.html">README</a><a href="index.html">Overview ↑</a></footer><script src="review.js"></script></html>
