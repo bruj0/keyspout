@@ -511,8 +511,10 @@ jobs:
 
   review-packages:
     if: github.event_name == 'workflow_dispatch' && github.event.repository.private
-    needs: build-local-artifacts
-    uses: ./.github/workflows/packages.yml
+    needs: [plan, build-local-artifacts]
+    uses: ./.github/workflows/package-build.yml
+    with:
+      tag: ${{ fromJson(needs.plan.outputs.val).announcement_tag }}
 
   host:
     needs:
