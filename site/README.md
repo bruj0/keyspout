@@ -47,7 +47,7 @@ Finish setup in Terminal. If prompted, approve creation of the standard `keyspou
 
 After setup, run `/usr/local/bin/ksp --version`. Expect `ksp 2.0.0`. If you installed the apps, skip the CLI-only setup below.
 
-> **Unnotarized Mac build.** Apple has not notarized this build. Verify the release before installation. Keep your v1 vault separate. Choose the CLI-only formula below if you do not need desktop apps.
+Keep your v1 vault separate. Choose the CLI-only formula below if you do not need desktop apps.
 
 ## Contents
 

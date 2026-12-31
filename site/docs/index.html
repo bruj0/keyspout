@@ -61,7 +61,6 @@
 <section id="desktop-setup" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Install Operator and Vault</h1>
 <p><a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0">Keyspout 2.0.0</a> is the latest stable release. Choose the DMG or Homebrew cask. Both install the same package.</p>
 <p class="lead">On macOS 14 or later, the universal package installs both apps, the vault service and <code>ksp</code> for Apple Silicon and Intel.</p>
-<div class="deskNote"><strong>Unnotarized Mac build · 2.0.0</strong><br>Apple has not notarized this build. Verify the download before opening the package. If macOS blocks it, review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a>. Keep Gatekeeper enabled.</div>
 <p>On a fresh Mac, sign in as the person who will run Operator. Have an administrator available. Keep your v1 vault separate. If the CLI formula is linked, run <code>brew unlink ksp</code> first. Setup refuses a different binary or a writable CLI directory.</p>
 <h2 id="dmg">Download the disk image</h2>
 <p><a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg" download><strong>Download Keyspout for Mac ↓</strong></a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg.sha256">SHA-256</a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify provenance</a></p>
@@ -148,7 +147,7 @@ shasum -a 256 -c Keyspout-2.0.0-universal.dmg.sha256</pre></div>
 command -v ksp
 ksp --version</pre></div>
 <p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. Expect <code>ksp 2.0.0</code>. If a different version appears, check <code>which -a ksp</code> and correct your PATH before setup.</p>
-<p>On a fresh Apple Silicon Mac, we installed 2.0.0 from the public tap and checked the installed binary against the signed archive. The macOS binaries lack Apple Developer ID signing and notarization. See the <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">verification instructions</a> before you install.</p>
+<p>On a fresh Apple Silicon Mac, we installed 2.0.0 from the public tap and checked the installed binary against the signed archive. See the <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">verification instructions</a> before you install.</p>
 <h2>Other downloads</h2>
 <p>The <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0">2.0.0 release</a> includes Mac CLI archives and Linux downloads for ARM64 and x86-64. Choose GNU or musl to match your Linux system. DEB and RPM packages are also available. <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify the file before installing it</a>.</p>
 <h2>Configure your account</h2><p>If you installed only the CLI, choose Personal or Protected setup below. If you finished desktop setup, <a href="#desktop-enroll">enroll an agent in Operator</a>.</p>
