@@ -1,6 +1,6 @@
 Keyspout Operator and Vault for macOS 14+
 
-This beta uses local signatures. Apple has not notarized it. Verify the
+This build uses local signatures. Apple has not notarized it. Verify the
 download against its GitHub attestation before opening Keyspout.pkg.
 Use a fresh Mac and a test vault. Keep any v1 installation separate.
 

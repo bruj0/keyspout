@@ -1018,13 +1018,6 @@ pub(crate) fn protected_outcome(
     };
     store.write_schedule(&schedule)?;
     let proof = protected::protected_sweep_locked(&store, now())?;
-    let job = scheduler::install_protected(
-        &store,
-        &owner.home,
-        &trusted_binary,
-        schedule.interval_secs,
-        no_scheduler,
-    )?;
     journal.phase = "cleanup_ready".into();
     save_journal(&store, &journal)?;
     stop_after_checkpoint("cleanup_ready")?;
@@ -1066,6 +1059,18 @@ pub(crate) fn protected_outcome(
         cfg.no_scheduler = Some(no_scheduler);
     })?;
 
+    // RunAtLoad needs a published binding and an unlocked store. A failed
+    // bootstrap can now be retried through install without resetting the vault.
+    let job = if no_scheduler {
+        None
+    } else {
+        Some(scheduler::install_protected(
+            &store,
+            &owner.home,
+            &trusted_binary,
+            schedule.interval_secs,
+        )?)
+    };
     let job_path = job.as_ref().map(|j| j.path.clone());
     let job_loaded = job.as_ref().map(|j| j.loaded);
     let job_next = job.as_ref().and_then(|j| {
@@ -1176,6 +1181,7 @@ pub fn reinstall_personal(confirm: Option<&str>, json: bool) -> Result<i32, KspE
             agent: None,
             interval_secs: None,
             no_scheduler: std::env::var_os("KSP_HOME").is_some(),
+            scheduler: false,
             operator: None,
             yes: true,
             confirm: None,

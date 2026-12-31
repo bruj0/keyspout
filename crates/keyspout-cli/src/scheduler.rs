@@ -125,11 +125,7 @@ pub fn install_protected(
     owner_home: &Path,
     binary: &Path,
     interval_secs: u64,
-    no_scheduler: bool,
-) -> Result<Option<SweepJob>, KspError> {
-    if no_scheduler {
-        return Ok(None);
-    }
+) -> Result<SweepJob, KspError> {
     let exe = binary
         .to_str()
         .ok_or_else(|| KspError::Io("the trusted binary path is not UTF-8".into()))?;
@@ -151,12 +147,12 @@ pub fn install_protected(
     platform::current().install_sweep_job(&path, &text, true)?;
     let uid = protected::current_uid();
     let (loaded, load_error) = load_or_report(&path, owner_home, uid);
-    Ok(Some(SweepJob {
+    Ok(SweepJob {
         path,
         loaded,
         load_error,
         owner_uid: uid,
-    }))
+    })
 }
 
 /// Install the sweep job for this personal user.

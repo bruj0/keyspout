@@ -18,7 +18,7 @@ use keyspout_store::Store;
 
 use crate::ops::{self, KspError};
 use crate::protected::{self, Account, Discovery};
-use crate::{config, setup};
+use crate::{config, scheduler, setup};
 
 /// Explicit mode choice for `ksp install --mode`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
@@ -32,6 +32,7 @@ pub struct InstallArgs {
     pub agent: Option<String>,
     pub interval_secs: Option<u64>,
     pub no_scheduler: bool,
+    pub scheduler: bool,
     pub operator: Option<String>,
     pub yes: bool,
     pub confirm: Option<String>,
@@ -134,6 +135,11 @@ pub fn run(args: InstallArgs) -> Result<i32, KspError> {
         protected::current_uid(),
         forced_test_mode(),
     )?;
+    if args.scheduler && detected != Detected::ProtectedKeyspout {
+        return Err(KspError::Usage(
+            "--scheduler requires the Protected Keyspout account".into(),
+        ));
+    }
     match detected {
         Detected::Personal => {
             if args.mode != Some(ModeChoice::Personal) && operator_config_says_protected() {
@@ -441,16 +447,40 @@ fn install_protected_keyspout(
         &root,
     )?;
     let existing = config::load(&root)?;
-    let interval = args
-        .interval_secs
-        .or_else(|| existing.as_ref().and_then(|cfg| cfg.interval_secs))
-        .filter(|secs| *secs > 0)
-        .unwrap_or(setup::DEFAULT_INTERVAL_SECS);
-    let no_scheduler = args.no_scheduler
-        || existing
+    // The armed schedule determines proof admission, even if config has drifted.
+    let repair_store = if args.scheduler {
+        discovery
             .as_ref()
-            .and_then(|cfg| cfg.no_scheduler)
-            .unwrap_or(false);
+            .map(Discovery::validate_for_keyspout)
+            .transpose()?
+    } else {
+        None
+    };
+    let interval = if let Some(store) = &repair_store {
+        let schedule = store
+            .read_schedule()?
+            .filter(|schedule| schedule.interval_secs > 0)
+            .ok_or_else(|| KspError::Usage("missing or invalid Protected sweep schedule".into()))?;
+        if args
+            .interval_secs
+            .is_some_and(|secs| secs != schedule.interval_secs)
+        {
+            return Err(KspError::Usage(
+                "scheduler repair must preserve the armed interval".into(),
+            ));
+        }
+        schedule.interval_secs
+    } else {
+        args.interval_secs
+            .or_else(|| existing.as_ref().and_then(|cfg| cfg.interval_secs))
+            .filter(|secs| *secs > 0)
+            .unwrap_or(setup::DEFAULT_INTERVAL_SECS)
+    };
+    let saved_opt_out = existing
+        .as_ref()
+        .and_then(|cfg| cfg.no_scheduler)
+        .unwrap_or(false);
+    let no_scheduler = args.no_scheduler || (!args.scheduler && saved_opt_out);
     let already = discovery.is_some();
     let bin = installed_binary()?;
     let config_path = config::config_path(&root);
@@ -462,6 +492,11 @@ fn install_protected_keyspout(
         format!("Write configuration: {}", config_path.display()),
         "Protected mode: the Keyspout app owns the vault; the Operator and Operator Agents cannot open it.".to_string(),
     ];
+    if repair_store.is_some() {
+        summary.push(format!(
+            "Reload the Protected sweep job every {interval}s and run it on load."
+        ));
+    }
     if already {
         summary.push(format!(
             "Protected mode is already set up at {}; setup will not run again.",
@@ -479,6 +514,12 @@ fn install_protected_keyspout(
         ));
     }
     confirm_install(args.yes, args.confirm.as_deref(), args.json, &summary)?;
+    if let Some(store) = repair_store {
+        let job = scheduler::install_protected(&store, &owner.home, &bin, interval)?;
+        if !job.loaded {
+            return Err(KspError::Io(job.fallback_sentence()));
+        }
+    }
     config::update(&root, |cfg| {
         cfg.mode = Some(Mode::Protected);
         cfg.role = Some("keyspout".to_string());
@@ -527,6 +568,12 @@ fn install_protected_keyspout(
             args.json,
             Some(&operator.name),
         )?;
+        if args.scheduler && outcome.document["sweeper_job_loaded"] != true {
+            return Err(KspError::Io(
+                "Protected sweep job failed to load. Retry install --scheduler to repair it."
+                    .into(),
+            ));
+        }
         lines.extend(outcome.lines);
         lines.push(format!(
             "Operator next: sign in as '{}' and run `ksp install`, then `ksp status`.",

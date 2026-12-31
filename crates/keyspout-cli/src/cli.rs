@@ -100,6 +100,9 @@ job before sharing from the Protected store."
         /// Do not write a system sweep job (launchd on macOS).
         #[arg(long)]
         no_scheduler: bool,
+        /// Enable or repair the Protected owner's sweep job, overriding a saved opt-out.
+        #[arg(long, conflicts_with = "no_scheduler")]
+        scheduler: bool,
         /// Operator account for Protected mode; saved in the configuration.
         #[arg(long)]
         operator: Option<String>,
@@ -420,6 +423,7 @@ pub fn run(args: Cli) -> Result<i32, KspError> {
         agent,
         interval_secs,
         no_scheduler,
+        scheduler,
         operator,
         yes,
         confirm,
@@ -430,6 +434,7 @@ pub fn run(args: Cli) -> Result<i32, KspError> {
             agent: agent.clone(),
             interval_secs: *interval_secs,
             no_scheduler: *no_scheduler,
+            scheduler: *scheduler,
             operator: operator.clone(),
             yes: *yes,
             confirm: confirm.clone(),

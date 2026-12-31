@@ -86,7 +86,10 @@ the Operator's own signed requests from `share requests-own` with search,
 state filter, count and empty state, creates a signed request, restores the
 list after reload and selects a visible row for status, fetch or run.
 The initial read opens Requests when the account already has requests.
-Each draft defaults to the chosen public name and approved local agent,
+Overview shows counts of secrets, approved agents and locally usable agents.
+The Secrets list appears above My requests
+and filters public names locally. Request fills the name and requires
+an explicit agent choice. Other drafts default to the chosen public name and approved local agent,
 or the first available of each. `#req-agent` is a select. Duration starts
 at 1h and uses at 1. Run lists the request ID. More info shows the full
 token path. Advanced path fields stay collapsed after selection.

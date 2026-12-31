@@ -207,7 +207,10 @@ function rowSlug(secretName: string): string {
 export function ProtectedOperatorApp(): ReactElement {
   const [view, setView] = useState<View>("overview");
   const [status, setStatus] = useState<OperatorStatus | null>(null);
+  const [secretFilter, setSecretFilter] = useState("");
+  const secretQuery = secretFilter.trim().toLowerCase();
   const [secrets, setSecrets] = useState<string[]>([]);
+  const visibleSecrets = secrets.filter(name => name.toLowerCase().includes(secretQuery));
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [agents, setAgents] = useState<AgentRow[]>([]);
   const [requests, setRequests] = useState<RequestRow[]>([]);
@@ -283,7 +286,7 @@ export function ProtectedOperatorApp(): ReactElement {
 
   const showOutcome = (key: string, ans: Answer, okHead?: string): void => {
     const receipts: Record<string,string> = {
-      "status-out": "Account status updated", "catalog-out": "Public catalog updated",
+      "status-out": "Account status updated",
       "agents-out": "Agent list updated", "poll-out": "Request status updated"
     };
     const head = ans.ok ? (okHead ?? receipts[key] ?? "Done") : `Refused (exit ${ans.exit})`;
@@ -325,9 +328,18 @@ export function ProtectedOperatorApp(): ReactElement {
         const catalogAgents = asArray<Enrollment>(ans.document["agents"]);
         setEnrollments(catalogAgents);
       }
-      showOutcome("catalog-out", ans);
-    } catch (error) {
-      showError("catalog-out", errorText(error));
+      // The raw catalog includes every public secret name, even when the list is filtered.
+      if (ans.ok && ans.document) {
+        setOutcomes(prev => {
+          const next = { ...prev };
+          delete next["catalog-out"];
+          return next;
+        });
+      } else {
+        showError("catalog-out", "Could not read the public catalog. Refresh to try again.");
+      }
+    } catch {
+      showError("catalog-out", "Could not refresh the public catalog.");
     }
   }
 
@@ -394,8 +406,8 @@ export function ProtectedOperatorApp(): ReactElement {
     // The initial refresh already reads the catalog for Overview.
     if (!loaded) return;
     if (view === "requests") void loadRequests();
-    if (view === "agents" || view === "requests") void loadAgents();
-    if (view === "overview") void loadCatalog();
+    if (view === "agents" || view === "requests" || view === "overview") void loadAgents();
+    if (view === "overview" || view === "requests") void loadCatalog();
     // View transitions load non-secret read models.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
@@ -682,6 +694,38 @@ export function ProtectedOperatorApp(): ReactElement {
   const outputName = requests.find(row => row.token === runToken.trim() && row.agent === runAgent.trim())?.secret_name;
   const canRun = actionable && selected !== null && selected.status === "approved" && selected.fetched && Boolean(selected.token);
 
+  const catalogRefresh = (
+    <Button id="catalog-go" data-testid="catalog-go" size="sm" variant="outline" onClick={() => { void loadCatalog(); void loadAgents(); }}>
+      <RefreshCw /> Refresh
+    </Button>
+  );
+  const secretList = (
+    <div>
+      <h3 className="mb-2 text-base font-semibold">Secrets ({secrets.length})</h3>
+      <div className="mb-3 flex items-center gap-2">
+        {catalogRefresh}
+        <Input aria-label="Filter secret names" placeholder="Filter secret names"
+          value={secretFilter} onChange={event => setSecretFilter(event.target.value)} />
+      </div>
+      {visibleSecrets.length === 0 ? (
+        <p className="text-muted-foreground">
+          {secrets.length ? "No matching secrets." : "No public secret names yet."}
+        </p>
+      ) : (
+        <div className="max-h-80 overflow-y-auto divide-y rounded-lg border" role="list" aria-label="Public secrets">
+          {visibleSecrets.map(name => (
+            <div key={name} role="listitem" className="flex min-w-0 flex-wrap items-center gap-3 p-3">
+              <strong className="min-w-32 flex-1 break-all font-mono text-sm">{name}</strong>
+              <Button aria-label={`Request ${name}`} onClick={() => openRequest(name, "")}>
+                <ClipboardList /> Request
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="protected-role operator-role flex h-screen flex-col overflow-hidden bg-background text-foreground">
       <header className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-2">
@@ -826,21 +870,22 @@ export function ProtectedOperatorApp(): ReactElement {
                       <CardTitle className="flex items-center gap-2">
                         <Boxes className="size-4" /> Public catalog
                       </CardTitle>
-                      <CardDescription>Public secret names and approved agent public fingerprints only.</CardDescription>
+                      <CardDescription>Choose a secret on Requests to request access.</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid gap-3 text-sm">
-                      <div>
-                        <div className="text-xs text-muted-foreground">Secret names ({secrets.length})</div>
-                        {secrets.length === 0 ? (
-                          <p className="mt-1 text-sm text-muted-foreground">No public secret names yet.</p>
-                        ) : (
-                          <div className="mt-1 flex flex-wrap gap-1.5">
-                            {secrets.map((name) => (
-                              <Button key={name} variant="outline" size="sm" onClick={() => openRequest(name)}>{name}</Button>
-                            ))}
+                    <CardContent className="grid gap-3 text-sm" data-testid="public-catalog">
+                      <dl className="grid grid-cols-3 gap-3" data-testid="catalog-stats">
+                        {[
+                          ["Secrets", secrets.length],
+                          ["Approved agents", enrollments.length],
+                          ["Agents available here", agentQueryError ? "Unavailable" : localAgentNames.length],
+                        ].map(([label, count]) => (
+                          <div key={label} className="grid content-start gap-1">
+                            <dt className="text-xs text-muted-foreground">{label}</dt>
+                            <dd className="text-xl font-semibold tabular-nums">{outcomes["catalog-out"]?.ok === false ? "-" : count}</dd>
                           </div>
-                        )}
-                      </div>
+                        ))}
+                      </dl>
+                      {catalogRefresh}
                       <Separator />
                       <div>
                         <div className="text-xs text-muted-foreground">Approved public enrollments ({enrollments.length})</div>
@@ -861,11 +906,6 @@ export function ProtectedOperatorApp(): ReactElement {
                             ))}
                           </ul>
                         )}
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button id="catalog-go" data-testid="catalog-go" size="sm" variant="outline" onClick={() => void loadCatalog()}>
-                          <RefreshCw /> Read catalog
-                        </Button>
                       </div>
                       <OutcomeBox id="catalog-out" outcome={outcomes["catalog-out"] ?? null} />
                     </CardContent>
@@ -1033,213 +1073,221 @@ export function ProtectedOperatorApp(): ReactElement {
             )}
 
             {view === "requests" && (
-              <div className={"request-workspace" + (selected ? " has-detail" : "")}>
-                <Card id="requests-card">
-                  <CardHeader>
-                    <CardTitle data-testid="screen-operator-requests-header" className="flex items-center gap-2">
-                      <ClipboardList className="size-4" /> My requests
-                    </CardTitle>
-                    <CardDescription>
-                      Choose a request to check its status and next action.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="grid gap-3">
-                    <div className="flex flex-wrap items-end gap-2">
-                      <Button
-                        id="req-new"
-                        data-testid="screen-operator-requests-add"
-                        onClick={() => openRequest()}
-                      >
-                        <ClipboardList /> New signed request
-                      </Button>
-                      <label className="relative grid flex-1 gap-1 text-xs text-muted-foreground">
-                        Search shares
-                        <Search className="pointer-events-none absolute left-2.5 top-[26px] size-3.5 text-muted-foreground" />
-                        <Input
-                          id="operator-requests-search"
-                          data-testid="screen-operator-requests-search"
-                          aria-label="Search shares"
-                          className="pl-8"
-                          autoComplete="off"
-                          placeholder="Search secret, agent or request id"
-                          value={search}
-                          onChange={(event) => { setSelectedId(null); setSearch(event.target.value); }}
-                        />
-                      </label>
-                      <label className="grid gap-1 text-xs text-muted-foreground">
-                        State
-                        <select
-                          id="operator-requests-state"
-                          data-testid="screen-operator-requests-state"
-                          className="h-9 rounded-md border bg-input px-2.5 text-sm text-foreground"
-                          value={stateFilter}
-                          onChange={(event) => { setSelectedId(null); setStateFilter(event.target.value); }}
+              <div className="grid min-w-0 gap-4">
+                <Card>
+                  <CardContent>
+                    {secretList}
+                    <OutcomeBox id="catalog-out" outcome={outcomes["catalog-out"] ?? null} />
+                  </CardContent>
+                </Card>
+                <div className={"request-workspace" + (selected ? " has-detail" : "")}>
+                  <Card id="requests-card">
+                    <CardHeader>
+                      <CardTitle data-testid="screen-operator-requests-header" className="flex items-center gap-2">
+                        <ClipboardList className="size-4" /> My requests
+                      </CardTitle>
+                      <CardDescription>
+                        Choose a request to check its status and next action.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid gap-3">
+                      <div className="flex flex-wrap items-end gap-2">
+                        <Button
+                          id="req-new"
+                          data-testid="screen-operator-requests-add"
+                          onClick={() => openRequest()}
                         >
-                          <option value="all">all</option>
-                          <option value="pending">pending</option>
-                          <option value="approved">approved</option>
-                          <option value="fetched">fetched</option>
-                          <option value="denied">denied</option>
-                          <option value="expired">expired</option>
-                        </select>
-                      </label>
-                    </div>
-                    <div className="max-h-[48vh] overflow-auto rounded-md border">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Secret</TableHead>
-                            <TableHead>Agent</TableHead>
-                            <TableHead>ID</TableHead>
-                            <TableHead>State</TableHead>
-                            <TableHead>Expires</TableHead>
-                            <TableHead>Uses</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {filtered.map((item) => (
-                            <TableRow
-                              key={item.request_id}
-                              data-testid={`screen-operator-requests-row-${rowSlug(item.secret_name)}`}
-                              data-request-id={item.request_id}
-                              className={
-                                selectedId === item.request_id
-                                  ? "cursor-pointer bg-accent/50"
-                                  : "cursor-pointer"
-                              }
-                              tabIndex={0}
-                              aria-selected={selectedId === item.request_id}
-                              onKeyDown={event => {
-                                if (event.key === "Enter" || event.key === " ") {
-                                  event.preventDefault();
-                                  setSelectedId(item.request_id);
-                                }
-                              }}
-                              onClick={() => setSelectedId(item.request_id)}
-                            >
-                              <TableCell className="font-mono">{item.secret_name}</TableCell>
-                              <TableCell>{item.agent}</TableCell>
-                              <TableCell title={item.request_id}>{item.request_id.slice(-8)}</TableCell>
-                              <TableCell>
-                                <Badge variant="outline" className={stateBadgeClass(item.status)}>
-                                  {item.fetched && item.token ? "Fetched" : item.status}
-                                </Badge>
-                              </TableCell>
-                              <TableCell>{fmtTime(item.expires_at)}</TableCell>
-                              <TableCell>{item.uses ?? "-"}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
-                    {checkedAt && !loadError && filtered.length === 0 && (
-                      <div data-testid="screen-operator-requests-empty" className="rounded-md border p-5 text-center text-sm text-muted-foreground">
-                        <strong className="block text-foreground">No shares match this filter</strong>
-                        Clear the search or choose another state. No rows were invented.
-                        <div className="mt-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setSearch("");
-                              setStateFilter("all");
-                            }}
+                          <ClipboardList /> New signed request
+                        </Button>
+                        <label className="relative grid flex-1 gap-1 text-xs text-muted-foreground">
+                          Search shares
+                          <Search className="pointer-events-none absolute left-2.5 top-[26px] size-3.5 text-muted-foreground" />
+                          <Input
+                            id="operator-requests-search"
+                            data-testid="screen-operator-requests-search"
+                            aria-label="Search shares"
+                            className="pl-8"
+                            autoComplete="off"
+                            placeholder="Search secret, agent or request id"
+                            value={search}
+                            onChange={(event) => { setSelectedId(null); setSearch(event.target.value); }}
+                          />
+                        </label>
+                        <label className="grid gap-1 text-xs text-muted-foreground">
+                          State
+                          <select
+                            id="operator-requests-state"
+                            data-testid="screen-operator-requests-state"
+                            className="h-9 rounded-md border bg-input px-2.5 text-sm text-foreground"
+                            value={stateFilter}
+                            onChange={(event) => { setSelectedId(null); setStateFilter(event.target.value); }}
                           >
-                            Clear the filter
-                          </Button>
-                        </div>
+                            <option value="all">all</option>
+                            <option value="pending">pending</option>
+                            <option value="approved">approved</option>
+                            <option value="fetched">fetched</option>
+                            <option value="denied">denied</option>
+                            <option value="expired">expired</option>
+                          </select>
+                        </label>
                       </div>
-                    )}
-                    {loadError && <Button variant="outline" onClick={() => void loadRequests()}>Retry</Button>}
-                    <div data-testid="screen-operator-requests-count" className="text-xs text-muted-foreground">
-                      {loadError && !checkedAt ? "Requests unavailable" : busy["reading"] && !checkedAt ? "Loading…" : filtered.length === 0 ? "0–0 of 0" : `1–${filtered.length} of ${filtered.length}`}
-                    </div>
-                    {notice && (
-                      <p data-testid="operator-request-created" className="rounded-md border border-primary/30 bg-primary/5 p-2 text-sm text-primary">
-                        {notice}
-                      </p>
-                    )}
-                    {loadError && (
-                      <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive">
-                        {loadError}
-                      </p>
-                    )}
-                    <div role="status" className="text-xs text-muted-foreground">
-                      {busy["reading"] ? "Refreshing…" : checkedAt ? "Updated " + fmtTime(checkedAt) : "Awaiting first read"}
-                    </div>
-                    <OutcomeBox id="poll-out" outcome={outcomes["poll-out"] ?? null} />
-                  </CardContent>
-                </Card>
-
-                <Card data-testid="operator-request-detail" tabIndex={-1}>
-                  <Button className="mx-4 min-[1120px]:hidden" variant="ghost" onClick={() => {
-                    setSelectedId(null);
-                    requestAnimationFrame(() => document.getElementById("operator-requests-search")?.focus());
-                  }}>← All requests</Button>
-                  <CardHeader>
-                    <CardTitle>
-                      {selected ? selected.secret_name : "Select a request"}
-                    </CardTitle>
-                    <CardDescription>
-                      {selected
-                        ? selected.next ?? "Inspect the signed metadata and choose the next valid action."
-                        : "Choose a row above to inspect its signed status and allowed next actions."}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="grid gap-3">
-                    {selected ? (
-                      <>
-                        <p className="break-all font-mono text-xs">Request {selected.request_id}</p>
-                        <ol className="request-steps">{["Signed", "Approved", "Fetched", "Run"].map((step, index) =>
-                          <li key={step} data-active={index <= (selected.fetched && selected.token ? 2 : selected.status === "approved" ? 1 : 0)}>{step}</li>)}</ol>
-                        <p className="next-action">{loadError ? "Refresh the list to verify the current state." :
-                          busy["reading"] ? "Checking request status…" : selected.status === "denied" ? "Denied. No token was issued." :
-                          !valid(selected) ? "Expired. Create a new request." : canRun ? "Ready to run. Check the command before using this token." :
-                          canFetch ? "Ready to fetch. Fetching consumes no uses." : "Waiting for Keyspout. Refresh to check the decision."}</p>
-                        <RequestDetails selected={selected} />
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            id="poll-go"
-                            data-testid="screen-operator-requests-refresh"
-                            size="sm"
-                            variant="outline"
-                            disabled={busy["refresh"] === true}
-                            onClick={() => void refreshSelected()}
-                          >
-                            <RefreshCw /> Refresh status
-                          </Button>
-                          {canFetch && <Button
-                            id="fetch-go"
-                            data-testid="screen-operator-requests-fetch"
-                            size="sm"
-                            variant="default"
-                            disabled={!canFetch || busy["fetch"] === true}
-                            onClick={() => {
-                              setFetchError("");
-                              setFetchTarget(selected);
-                            }}
-                          >
-                            Fetch approved token
-                          </Button>}
-                          {canRun && <Button
-                            id="operator-run-open"
-                            data-testid="screen-operator-requests-run"
-                            size="sm"
-                            disabled={!canRun}
-                            onClick={() => openRunFor(selected)}
-                          >
-                            <Play /> Run fetched token
-                          </Button>}
+                      <div className="max-h-[48vh] overflow-auto rounded-md border">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Secret</TableHead>
+                              <TableHead>Agent</TableHead>
+                              <TableHead>ID</TableHead>
+                              <TableHead>State</TableHead>
+                              <TableHead>Expires</TableHead>
+                              <TableHead>Uses</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {filtered.map((item) => (
+                              <TableRow
+                                key={item.request_id}
+                                data-testid={`screen-operator-requests-row-${rowSlug(item.secret_name)}`}
+                                data-request-id={item.request_id}
+                                className={
+                                  selectedId === item.request_id
+                                    ? "cursor-pointer bg-accent/50"
+                                    : "cursor-pointer"
+                                }
+                                tabIndex={0}
+                                aria-selected={selectedId === item.request_id}
+                                onKeyDown={event => {
+                                  if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    setSelectedId(item.request_id);
+                                  }
+                                }}
+                                onClick={() => setSelectedId(item.request_id)}
+                              >
+                                <TableCell className="font-mono">{item.secret_name}</TableCell>
+                                <TableCell>{item.agent}</TableCell>
+                                <TableCell title={item.request_id}>{item.request_id.slice(-8)}</TableCell>
+                                <TableCell>
+                                  <Badge variant="outline" className={stateBadgeClass(item.status)}>
+                                    {item.fetched && item.token ? "Fetched" : item.status}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>{fmtTime(item.expires_at)}</TableCell>
+                                <TableCell>{item.uses ?? "-"}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                      {checkedAt && !loadError && filtered.length === 0 && (
+                        <div data-testid="screen-operator-requests-empty" className="rounded-md border p-5 text-center text-sm text-muted-foreground">
+                          <strong className="block text-foreground">No shares match this filter</strong>
+                          Clear the search or choose another state. No rows were invented.
+                          <div className="mt-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setSearch("");
+                                setStateFilter("all");
+                              }}
+                            >
+                              Clear the filter
+                            </Button>
+                          </div>
                         </div>
-                      </>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">
-                        No request is selected. Select a row or create a new signed request.
-                      </p>
-                    )}
-                    <OutcomeBox id="req-out" outcome={outcomes["req-out"] ?? null} />
-                  </CardContent>
-                </Card>
+                      )}
+                      {loadError && <Button variant="outline" onClick={() => void loadRequests()}>Retry</Button>}
+                      <div data-testid="screen-operator-requests-count" className="text-xs text-muted-foreground">
+                        {loadError && !checkedAt ? "Requests unavailable" : busy["reading"] && !checkedAt ? "Loading…" : filtered.length === 0 ? "0–0 of 0" : `1–${filtered.length} of ${filtered.length}`}
+                      </div>
+                      {notice && (
+                        <p data-testid="operator-request-created" className="rounded-md border border-primary/30 bg-primary/5 p-2 text-sm text-primary">
+                          {notice}
+                        </p>
+                      )}
+                      {loadError && (
+                        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm text-destructive">
+                          {loadError}
+                        </p>
+                      )}
+                      <div role="status" className="text-xs text-muted-foreground">
+                        {busy["reading"] ? "Refreshing…" : checkedAt ? "Updated " + fmtTime(checkedAt) : "Awaiting first read"}
+                      </div>
+                      <OutcomeBox id="poll-out" outcome={outcomes["poll-out"] ?? null} />
+                    </CardContent>
+                  </Card>
+
+                  <Card data-testid="operator-request-detail" tabIndex={-1}>
+                    <Button className="mx-4 min-[1120px]:hidden" variant="ghost" onClick={() => {
+                      setSelectedId(null);
+                      requestAnimationFrame(() => document.getElementById("operator-requests-search")?.focus());
+                    }}>← All requests</Button>
+                    <CardHeader>
+                      <CardTitle>
+                        {selected ? selected.secret_name : "Select a request"}
+                      </CardTitle>
+                      <CardDescription>
+                        {selected
+                          ? selected.next ?? "Inspect the signed metadata and choose the next valid action."
+                          : "Choose a row above to inspect its signed status and allowed next actions."}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid gap-3">
+                      {selected ? (
+                        <>
+                          <p className="break-all font-mono text-xs">Request {selected.request_id}</p>
+                          <ol className="request-steps">{["Signed", "Approved", "Fetched", "Run"].map((step, index) =>
+                            <li key={step} data-active={index <= (selected.fetched && selected.token ? 2 : selected.status === "approved" ? 1 : 0)}>{step}</li>)}</ol>
+                          <p className="next-action">{loadError ? "Refresh the list to verify the current state." :
+                            busy["reading"] ? "Checking request status…" : selected.status === "denied" ? "Denied. No token was issued." :
+                            !valid(selected) ? "Expired. Create a new request." : canRun ? "Ready to run. Check the command before using this token." :
+                            canFetch ? "Ready to fetch. Fetching consumes no uses." : "Waiting for Keyspout. Refresh to check the decision."}</p>
+                          <RequestDetails selected={selected} />
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              id="poll-go"
+                              data-testid="screen-operator-requests-refresh"
+                              size="sm"
+                              variant="outline"
+                              disabled={busy["refresh"] === true}
+                              onClick={() => void refreshSelected()}
+                            >
+                              <RefreshCw /> Refresh status
+                            </Button>
+                            {canFetch && <Button
+                              id="fetch-go"
+                              data-testid="screen-operator-requests-fetch"
+                              size="sm"
+                              variant="default"
+                              disabled={!canFetch || busy["fetch"] === true}
+                              onClick={() => {
+                                setFetchError("");
+                                setFetchTarget(selected);
+                              }}
+                            >
+                              Fetch approved token
+                            </Button>}
+                            {canRun && <Button
+                              id="operator-run-open"
+                              data-testid="screen-operator-requests-run"
+                              size="sm"
+                              disabled={!canRun}
+                              onClick={() => openRunFor(selected)}
+                            >
+                              <Play /> Run fetched token
+                            </Button>}
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          No request is selected. Select a row or create a new signed request.
+                        </p>
+                      )}
+                      <OutcomeBox id="req-out" outcome={outcomes["req-out"] ?? null} />
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
             )}
 

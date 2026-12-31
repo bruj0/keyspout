@@ -35,7 +35,7 @@ def formula(image):
             pkgutil: "org.keyspout.desktop.setup"
 
   caveats <<~EOS
-    This beta uses ad hoc signatures. Apple has not notarized it.
+    This build uses ad hoc signatures. Apple has not notarized it.
     Finish setup in Terminal on the Operator desktop:
       /Library/KeyspoutSetup/Setup.command
     Quit both apps before uninstalling. Your CLI, account and vault stay on disk.

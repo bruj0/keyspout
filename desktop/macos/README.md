@@ -7,7 +7,7 @@ The lock icon opens Vault. Pin each app in the Dock if you use it often.
 The Vault window sends its requests to an on-demand service that runs as
 the standard account `keyspout`.
 
-## Install the desktop beta
+## Install the desktop apps
 
 [Website](https://bruj0.net/keyspout/) · [Mac installation guide](https://bruj0.net/keyspout/docs/#desktop-setup)
 · [Desktop walkthrough](https://bruj0.net/keyspout/docs/#desktop)
@@ -18,7 +18,7 @@ provenance for the approved release before granting administrator access.
 An unpublished local preview has only its local checksum. Keep Gatekeeper
 enabled. Respect any managed-device restrictions.
 
-- **Direct download**. Mount the [beta.2 DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg)
+- **Direct download**. Mount the [2.0.0 DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg)
   and open **Keyspout.pkg**. No Homebrew or compiler is required.
 - **Homebrew**. The desktop cask runs the same package with
   `brew install --cask bruj0/tap/keyspout`.
@@ -101,7 +101,10 @@ open -a "Keyspout Vault"
 ```
 
 Replace `OPERATOR_LOGIN` with the bound login name. Subsequent use needs
-only the two icons. Use the regular CLI for scheduled cleanup configuration.
+only the two icons. Desktop setup enables automatic cleanup and checks the first
+launchd run. Rerun the matching Setup.command to repair a missing job without
+resetting the vault. The repair preserves the armed interval and overrides
+the scheduler opt-out saved by beta.2.
 
 ## Daily use
 

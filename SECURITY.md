@@ -12,24 +12,24 @@ Keep secrets, vault files, tokens, local UI links, and recovery keys out of
 reports. Please give the maintainer time to investigate before you share
 details in public.
 
-## Review the Mac beta
+## Review the Mac build
 
 Keyspout Operator, Vault, the vault service and `ksp` share one universal image.
-This preview has local, ad hoc code signatures. Apple has neither signed the
+This build has local, ad hoc code signatures. Apple has neither signed the
 installer with Developer ID nor notarized this build. A downloaded package
 may trigger Gatekeeper. Respect managed-device policies. Never disable
 Gatekeeper for this installation.
 
-1. Download the [DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg) and its [checksum](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg.sha256).
+1. Download the [DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg) and its [checksum](https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg.sha256).
 2. In Downloads, check the hash and confirm the source using an authenticated
    GitHub CLI. Compare the tag with the commit that you expect to install.
 
 ```sh
-file=Keyspout-2.0.0-beta.2-universal.dmg
+file=Keyspout-2.0.0-universal.dmg
 shasum -a 256 -c "$file.sha256"
 gh attestation verify "$file" --repo bruj0/keyspout \
   --signer-workflow bruj0/keyspout/.github/workflows/attest.yml \
-  --source-ref refs/tags/v2.0.0-beta.2 --deny-self-hosted-runners
+  --source-ref refs/tags/v2.0.0 --deny-self-hosted-runners
 ```
 
 3. If either check fails, stop. The Homebrew cask checks the download digest.

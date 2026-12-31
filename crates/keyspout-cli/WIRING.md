@@ -18,7 +18,9 @@ skips it, `--confirm yes` is the typed reviewed confirmation), uses the single
 OS-level `ksp` binary
 (`/usr/local/bin/ksp` or `/opt/homebrew/bin/ksp`), writes
 `$KSP_HOME/config.json` and runs setup when no vault exists. It never copies
-the binary. A configured vault is left alone. `setup` writes a per-user launchd
+the binary. Protected owner `install --scheduler` overrides a saved opt-out. For an
+existing binding it reinstalls the user job using the armed interval and skips
+vault setup. Desktop setup checks the automatic run before reporting success. `setup` writes a per-user launchd
 sweep job and attempts to load it without root unless `--no-scheduler` or
 `KSP_HOME` is set; a refused load leaves the plist and prints the optional
 `sudo launchctl bootstrap gui/<uid> <plist>` command plus manual `ksp sweep`.

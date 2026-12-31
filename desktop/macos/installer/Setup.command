@@ -41,7 +41,8 @@ if [[ -d /Library/KeyspoutDesktop ]]; then
     for role in Operator Vault; do
         codesign --verify --strict "/Applications/Keyspout $role.app"
     done
-    echo 'Operator and Vault are already installed. No vault changes.'
+    bash configure.sh "$operator"
+    echo 'Operator and Vault are already installed. Verified the sweep job.'
     exit 0
 fi
 for path in /Library/LaunchDaemons/org.keyspout.desktop.vault.plist "/Applications/Keyspout Operator.app" "/Applications/Keyspout Vault.app"; do

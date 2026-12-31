@@ -48,14 +48,14 @@ so neither `keyspout` nor `myuser` can modify it:
 
 ### Install both Mac apps and the CLI
 
-On macOS 14 or later, download the [universal image](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg) and open
+On macOS 14 or later, download the [universal image](https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg) and open
 **Keyspout.pkg**. Or use Homebrew to install the same package.
 
 ```sh
 brew install --cask bruj0/tap/keyspout
 ```
 
-This beta has no Apple notarization. See the [installation guide](https://bruj0.net/keyspout/docs/#desktop-setup)
+This build has no Apple notarization. See the [installation guide](https://bruj0.net/keyspout/docs/#desktop-setup)
 before you open it. Approve a missing standard vault account only if you
 intend to create it. Type a new vault password twice in Terminal.
 Desktop setup already binds Protected mode. Continue with
