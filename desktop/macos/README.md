@@ -12,7 +12,8 @@ the standard account `keyspout`.
 [Website](https://bruj0.net/keyspout/) · [Mac installation guide](https://bruj0.net/keyspout/docs/#desktop-setup)
 · [Desktop walkthrough](https://bruj0.net/keyspout/docs/#desktop)
 
-Use a fresh Mac running macOS 14 or later. These universal builds have ad hoc
+Install [Keyspout 2.0.0](https://github.com/bruj0/keyspout/releases/tag/v2.0.0), the stable release for macOS 14 or later.
+Keep v1 vaults separate. These universal builds have ad hoc
 signatures. Apple has not notarized them. Verify the SHA-256 and GitHub
 provenance for the approved release before granting administrator access.
 An unpublished local preview has only its local checksum. Keep Gatekeeper
@@ -37,10 +38,25 @@ For a new Protected installation, approve creation of a standard local
 the package staged without creating the account or vault. The account has no
 interactive login password. A pre-existing account must be standard and own
 its home. Administrator approval and the vault password are separate.
-The owner enters the new vault password twice in the hidden CLI prompts.
+For a new vault, enter the password twice at the hidden prompts.
 A valid existing binding keeps its data. The CLI lands at `/usr/local/bin/ksp`.
 Operator runs under your login. The on-demand service runs as `keyspout`.
 Open **Keyspout Operator** and **Keyspout Vault** in Applications.
+
+### Check the installation and fix a missing sweep job
+
+Run `/usr/local/bin/ksp --version` after setup. Expect `ksp 2.0.0`.
+If `command -v ksp` points elsewhere, check your PATH before opening a vault.
+
+Setup loads the hourly sweep job and checks that its first run succeeds.
+If the proof goes stale, open **Vault → Maintenance → Run sweep now**.
+To restore a missing job, sign in as the bound Operator and run
+`/Library/KeyspoutSetup/Setup.command` with the matching 2.0.0 apps and CLI.
+Setup keeps the vault and its interval. It enables automatic sweeps even
+if the previous installer saved an opt-out. If setup reports a different
+Operator, stop and check the account binding.
+
+### Remove or replace the package
 
 Quit both apps before removal. Use `brew uninstall --cask bruj0/tap/keyspout`
 for the cask or `sudo /Library/KeyspoutSetup/remove.sh` for direct installation.
@@ -90,7 +106,7 @@ sudo install -m755 -o root -g wheel target/macos-apps/ksp /usr/local/bin/ksp
 
 The standard account `keyspout` must exist. If the machine has no Protected
 binding yet, run `sudo bash target/macos-apps/configure.sh OPERATOR_LOGIN`
-in an administrator's Terminal on the Operator desktop. Enter the new vault
+in an administrator's Terminal on the Operator desktop. For a new vault, enter the new vault
 password twice at the hidden prompts. This step uses the existing Protected
 installer under the owner account and does not start a graphical login.
 
@@ -100,11 +116,8 @@ open -a "Keyspout Operator"
 open -a "Keyspout Vault"
 ```
 
-Replace `OPERATOR_LOGIN` with the bound login name. Subsequent use needs
-only the two icons. Desktop setup enables automatic cleanup and checks the first
-launchd run. Rerun the matching Setup.command to repair a missing job without
-resetting the vault. The repair preserves the armed interval and overrides
-the scheduler opt-out saved by beta.2.
+Replace `OPERATOR_LOGIN` with the bound login name. Use the same CLI and
+app versions for both setup and daily use.
 
 ## Daily use
 

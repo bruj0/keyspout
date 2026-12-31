@@ -8,6 +8,10 @@ Open **Keyspout Operator** (paper plane) and **Keyspout Vault** (lock) from Appl
 
 ## First launch
 
+This guide covers [Keyspout 2.0.0](https://github.com/bruj0/keyspout/releases/tag/v2.0.0) on macOS 14 or later.
+After setup, run `/usr/local/bin/ksp --version` in Terminal. Expect `ksp 2.0.0`.
+Keep your v1 vault separate.
+
 An administrator installs both apps once and binds the Operator login to the standard account `keyspout`. Follow the [installation guide](desktop/macos/README.md) for a new Mac or an upgrade. Only the Operator needs a desktop login. The owner service starts when Vault connects.
 
 | Window | Use it for | Who can use it |
@@ -41,7 +45,7 @@ To stop new requests from an agent, use **Vault → Agents → Enrolled**, selec
 
 ## Request access
 
-In Operator choose **New signed request** on the agent row or in **Requests**. Refresh first if the catalog changed. Type a public name or select a suggestion. Check the agent, duration and use count. The defaults are one hour and one use. Choose **Sign request**.
+In Operator, **Overview → Public catalog** shows counts. Open **Requests** and filter the **Secrets** list above **My requests**. Click **Request** beside the secret, then choose an approved agent. You can also start from an agent’s row in **Agents**. Check the agent, duration and use count. The defaults are one hour and one use. Choose **Sign request**.
 
 ![Signing a request with desktop name suggestions](docs/desktop/suggestions.png)
 
@@ -112,7 +116,7 @@ Use **Vault → Recovery**. The chooser starts at `/Users/Shared/Keyspout Recove
 
 ## Maintenance
 
-Open **Maintenance → Run sweep now** to check expired items. Authorize and check the last sweep time. Cleanup is best effort. Use the CLI to configure a schedule. **Ask the CLI** reports the current limits on team support.
+Open **Maintenance → Run sweep now** to check expired items. Authorize and check the last sweep time. Cleanup is best effort. Desktop setup checks the first automatic sweep. If the job goes missing, rerun `/Library/KeyspoutSetup/Setup.command` as the bound Operator with the matching 2.0.0 apps and CLI. Setup keeps the vault and the sweep interval. **Ask the CLI** reports the current limits on team support.
 
 ![Last sweep and security limits](docs/desktop/maintenance.png)
 

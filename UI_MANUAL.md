@@ -1,5 +1,8 @@
 # Keyspout UI Manual
 
+This guide covers [Keyspout 2.0.0](https://github.com/bruj0/keyspout/releases/tag/v2.0.0).
+Check that `ksp --version` prints `ksp 2.0.0`. Keep v1 vaults separate.
+
 Run `ksp ui` in the account that owns the task. Check the role in the header
 before you import passwords, sign a request or approve access.
 
@@ -44,7 +47,7 @@ local account cannot call the service without the token.
 | Role in the header | Account in the examples | Where to start |
 |---|---|---|
 | Personal | Your usual account | Set up or unlock your own vault. |
-| Protected Operator | `myuser` | Check the public catalog, request access and run a command. |
+| Protected Operator | `myuser` | Find a secret in Requests, choose an agent and run an approved command. |
 | Protected Keyspout | `keyspout` | Unlock the Protected vault, review requests and manage recovery. |
 
 **Still seeing the old Import page?** Stop the terminal process that started
@@ -331,17 +334,19 @@ If you already have signed requests, the page opens **Requests**. Otherwise
 start on **Overview**. The next step depends on your agent and the queue.
 
 - **Open agents** if you need to enroll an agent.
-- In **Public catalog**, select a secret name to fill in a new request.
+- Open **Requests** to find a secret by name and choose an agent.
 - **Open requests** takes you to the list. Check the **ready to fetch** count
   for approvals that still need your attention.
 
 ### 2.1 Overview and refresh
 
-Check the binding, accounts and vault ID. **Read status** checks the account
-binding. **Read catalog** reloads public names and approved enrollments.
-Use **Refresh** to update the whole page after the other account acts.
+Use **Read status** to check the accounts and vault ID. **Public catalog**
+shows three counts: **Secrets**, **Approved agents** and **Agents available here**.
+An approved agent needs matching local keys before you can select it.
+Choose **Refresh** after the vault owner changes an enrollment. Open
+**Requests** to see public secret names.
 
-![Protected Operator Overview](docs/ui-manual/operator/operator-01-overview.png)
+![Operator Overview shows counts of secrets, approved agents and agents available here](docs/ui-manual/operator/operator-01-overview.png)
 
 ### 2.2 Agents and enrollment dialog
 
@@ -371,10 +376,10 @@ before you sign. On narrow screens the list keeps the name and state visible.
 
 ### 2.3 Requests: create, restore, search and filter
 
-1. Open **Requests → New signed request**. You can also start from an approved
-   agent’s row in **Agents** or a secret in **Overview → Public catalog**.
-   The form keeps your selection. For any field you haven’t chosen, it uses
-   the first public secret or the first approved local agent, if available.
+1. Open **Requests**. Above **My requests**, use **Filter secret names** to
+   find the secret. Select **Request** beside it. The form fills in the name
+   and leaves the agent blank. To start with an agent instead, select
+   **New signed request** on an approved agent’s row in **Agents**.
 2. Check **Secret name** and choose an approved local agent from the **Agent**
    dropdown. If no agent is available, check enrollment in **Agents**.
    After approval, select **Refresh enrollment status**.
@@ -409,7 +414,7 @@ Choose **all** to clear the state restriction. The detail pane shows the
 steps **Signed → Approved → Fetched → Run**. Use the message below the steps
 to see what you can do now.
 
-![Protected Operator Requests list](docs/ui-manual/operator/operator-05-requests.png)
+![The Secrets list has a Request button beside each name above My requests](docs/ui-manual/operator/operator-05-requests.png)
 
 ![Protected Operator request created](docs/ui-manual/operator/operator-07-request-created.png)
 
@@ -771,7 +776,9 @@ Check the path and vault ID before you adopt the copy in setup.
 
 ### 3.7 Maintenance: sweep, team and security limits
 
-Open **Maintenance**.
+Open **Maintenance**. A fresh desktop install checks the first hourly sweep.
+If the job disappears, see [how to repair it](desktop/macos/README.md#check-the-installation-and-fix-a-missing-sweep-job).
+A manual sweep refreshes the proof once. It does not repair the schedule.
 
 - Select **Run sweep now** to remove expired tokens and terminal review
   artifacts and write the sweep proof. The outcome reports `ran_at`,

@@ -4,6 +4,12 @@ What a new developer needs to understand the product as built. Decision
 rationale lives in the ADRs under `docs/adr/`; this file describes the code
 that exists and the gaps it has.
 
+The [2.0.0 quickstart](quickstart.md) covers setup for each role.
+Operator shows catalog counts on Overview. Requests lists public names
+and asks the user to select an approved local agent.
+A signed request still needs the vault owner’s decision before the agent can
+fetch a token.
+
 ## 1. The three crates
 
 ```

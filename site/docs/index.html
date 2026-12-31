@@ -59,12 +59,13 @@
 
 </section>
 <section id="desktop-setup" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Install Operator and Vault</h1>
-<p class="lead">Choose one method. Both use the same universal package on macOS 14 or later and install both apps, the vault service and <code>ksp</code>.</p>
-<div class="deskNote"><strong>Unnotarized Mac build · 2.0.0</strong><br>Apple has not checked this build. Verify the download before opening the package. If macOS blocks it, review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a>. Keep Gatekeeper enabled.</div>
+<p><a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0">Keyspout 2.0.0</a> is the latest stable release. Choose the DMG or Homebrew cask. Both install the same package.</p>
+<p class="lead">On macOS 14 or later, the universal package installs both apps, the vault service and <code>ksp</code> for Apple Silicon and Intel.</p>
+<div class="deskNote"><strong>Unnotarized Mac build · 2.0.0</strong><br>Apple has not notarized this build. Verify the download before opening the package. If macOS blocks it, review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a>. Keep Gatekeeper enabled.</div>
 <p>On a fresh Mac, sign in as the person who will run Operator. Have an administrator available. Keep your v1 vault separate. If the CLI formula is linked, run <code>brew unlink ksp</code> first. Setup refuses a different binary or a writable CLI directory.</p>
 <h2 id="dmg">Download the disk image</h2>
 <p><a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg" download><strong>Download Keyspout for Mac ↓</strong></a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg.sha256">SHA-256</a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify provenance</a></p>
-<p>Save both files in Downloads. This command checks the file against the checksum. For source verification, compare the attestation with the release commit.</p>
+<p>Save the disk image and checksum in Downloads. Check the SHA-256 below, then <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">verify GitHub’s attestation</a> against the signed v2.0.0 tag.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>cd ~/Downloads
 shasum -a 256 -c Keyspout-2.0.0-universal.dmg.sha256</pre></div>
 <p>Expect <strong>OK</strong>. Open the DMG, double-click <strong>Keyspout.pkg</strong> and follow Installer. Eject the disk image once installation completes.</p>
@@ -81,7 +82,9 @@ shasum -a 256 -c Keyspout-2.0.0-universal.dmg.sha256</pre></div>
 <p>In Applications, select <strong>Keyspout Operator</strong> (paper plane) and <strong>Keyspout Vault</strong> (lock). Either order works. Control-click each Dock icon and select <strong>Options → Keep in Dock</strong>.</p>
 <a href="../desktop/locked.png"><img src="../desktop/locked.png" alt="Vault before unlock"></a>
 <p>Click <strong>Unlock</strong> in Vault and enter the vault password. Check <strong>Overview → Read status</strong>. Compare the account names and vault ID with Operator. Stop if they differ.</p>
-<h2>Check automatic sweeps</h2><p>Setup loads the hourly sweep job and checks its first run. If the job goes missing, run <code>/Library/KeyspoutSetup/Setup.command</code> again with the matching 2.0.0 apps and CLI. Setup keeps your vault and its sweep interval.</p>
+<h2>Check automatic sweeps</h2>
+<p>Setup loads the hourly job and checks its first run. If a stale sweep blocks approval, open <strong>Vault → Maintenance → Run sweep now</strong> and check the time. This refreshes the proof once.</p>
+<p>To restore a missing job, sign in as the bound Operator and run <code>/Library/KeyspoutSetup/Setup.command</code> again. Use the matching 2.0.0 apps, setup files and CLI. Setup keeps your vault and sweep interval and turns automatic sweeps back on. Stop if the account binding differs.</p>
 <h2>Remove the apps</h2><p>Quit both apps first. For the cask, run <code>brew uninstall --cask bruj0/tap/keyspout</code>. For a direct install, run the removal helper below. It archives the apps and stops the vault service. It keeps the vault, CLI and <code>keyspout</code> account.</p><div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>sudo /Library/KeyspoutSetup/remove.sh</pre></div><p>Back up your vault before an upgrade. If a previous package or different CLI blocks setup, stop and inspect the old installation before changing it.</p>
 <div class="next"><a href="#desktop">Desktop overview</a><a href="#desktop-enroll">Enroll an agent →</a></div>
 
@@ -100,8 +103,8 @@ shasum -a 256 -c Keyspout-2.0.0-universal.dmg.sha256</pre></div>
 <section id="desktop-request" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Request and approve access</h1>
 
 <p class="lead">Use one enrolled agent and a test secret. The request starts in Operator. The owner checks its limits in Vault.</p>
-<h2>Sign in Operator</h2>
-<p>Open <strong>Requests</strong>. Filter the Secrets list and click <strong>Request</strong> beside the name. Choose an approved agent. Confirm the agent, duration and use count, then select <strong>Sign request</strong>. The default is one use within an hour.</p>
+<h2>Sign a request in Operator</h2>
+<p>Open <strong>Requests</strong>. In <strong>Secrets</strong> above <strong>My requests</strong>, filter by name and click <strong>Request</strong>. Choose an approved agent from this Mac. Confirm the agent, duration and use count, then select <strong>Sign request</strong>. The default is one use within an hour.</p>
 <a href="../desktop/request.png"><img src="../desktop/request.png" alt="Operator signing a one-use request for an hour"></a>
 <h2>Review in Vault</h2><p>Open <strong>Requests → List requests</strong> and choose <strong>Review</strong>. Match the full ID, agent and secret version. Check the use count and expiry.</p>
 <a href="../desktop/review.png"><img src="../desktop/review.png" alt="Vault shows the request details before confirmation"></a>
@@ -138,15 +141,17 @@ shasum -a 256 -c Keyspout-2.0.0-universal.dmg.sha256</pre></div>
 <small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small>
 <h1>Install the CLI with Homebrew</h1>
 <p class="lead">Install the same <code>ksp</code> command on Apple Silicon and Intel Macs. Homebrew selects the archive for your Mac.</p>
-<blockquote>The tap installs <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0">2.0.0</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
+<blockquote>The CLI formula installs <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0">Keyspout 2.0.0</a>, the latest stable release. Keep your v1 vault separate.</blockquote>
 <p>For both apps and the CLI, <a href="#desktop-setup">install with the cask or DMG →</a>. Choose one installation method.</p><h2>Install once per Mac</h2>
-<p>Use a fresh Mac for your first test. For CLI-only Protected mode, run Homebrew from a separate administrator account. Both the Operator and the vault owner need to run the same copy of <code>ksp</code>. Neither account should be able to replace it.</p>
+<p>For CLI-only Protected mode, run Homebrew from a separate administrator account. Both the Operator and the vault owner need to run the same copy of <code>ksp</code>. Neither account should be able to replace it.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>brew install bruj0/tap/ksp
 command -v ksp
 ksp --version</pre></div>
-<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. Expect <code>ksp 2.0.0</code>. If you see v1, stop before setup.</p>
+<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. Expect <code>ksp 2.0.0</code>. If a different version appears, check <code>which -a ksp</code> and correct your PATH before setup.</p>
 <p>On a fresh Apple Silicon Mac, we installed 2.0.0 from the public tap and checked the installed binary against the signed archive. The macOS binaries lack Apple Developer ID signing and notarization. See the <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">verification instructions</a> before you install.</p>
-<h2>Configure your account</h2><p>Sign in as the vault owner. The installer already set up Protected mode. Continue in Operator and Vault.</p>
+<h2>Other downloads</h2>
+<p>The <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0">2.0.0 release</a> includes Mac CLI archives and Linux downloads for ARM64 and x86-64. Choose GNU or musl to match your Linux system. DEB and RPM packages are also available. <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify the file before installing it</a>.</p>
+<h2>Configure your account</h2><p>If you installed only the CLI, choose Personal or Protected setup below. If you finished desktop setup, <a href="#desktop-enroll">enroll an agent in Operator</a>.</p>
 <div class="choices"><a href="#install">Personal CLI →</a><a href="#protected-cli">Protected CLI →</a><a href="#start">Compare modes →</a></div>
 </section>
 <section class="guide" id="setup" hidden><small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small><h1>ksp setup</h1>
@@ -373,7 +378,7 @@ local account cannot call the service without the token.</p>
 <tr>
 <td>Protected Operator</td>
 <td><code>myuser</code></td>
-<td>Check the public catalog, request access and run a command.</td>
+<td>Find a secret in Requests, choose an agent and run an approved command.</td>
 </tr>
 <tr>
 <td>Protected Keyspout</td>
@@ -625,10 +630,8 @@ member trusts another member's agent key is still open.</p>
 <p><a href="../manual/personal/personal-17-team-refused.png"><img loading="lazy" src="../manual/personal/personal-17-team-refused.png" alt="Personal team refusal" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#21-overview-and-refresh">Overview and status →</a></div></section>
-<section class="guide" id="21-overview-and-refresh" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Overview and refresh</h1><p><a href="#operator-cli">Operator CLI workflows →</a></p><p>Check the binding, accounts and vault ID. <strong>Read status</strong> checks the account
-binding. <strong>Read catalog</strong> reloads public names and approved enrollments.
-Use <strong>Refresh</strong> to update the whole page after the other account acts.</p>
-<p><a href="../manual/operator/operator-01-overview.png"><img loading="lazy" src="../manual/operator/operator-01-overview.png" alt="Protected Operator Overview" /></a></p>
+<section class="guide" id="21-overview-and-refresh" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Overview and refresh</h1><p><a href="#operator-cli">Operator CLI workflows →</a></p><p>Use <strong>Read status</strong> to check the accounts and vault ID. <strong>Public catalog</strong> shows three counts: <strong>Secrets</strong>, <strong>Approved agents</strong> and <strong>Agents available here</strong>. An approved agent needs matching local keys before you can select it. Choose <strong>Refresh</strong> after the vault owner changes an enrollment. Open <strong>Requests</strong> to see public secret names.</p>
+<p><a href="../manual/operator/operator-01-overview.png"><img loading="lazy" src="../manual/operator/operator-01-overview.png" alt="Operator Overview shows counts of secrets, approved agents and agents available here" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#22-agents-and-enrollment-dialog">Enroll an agent →</a></div></section>
 <section class="guide" id="22-agents-and-enrollment-dialog" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Agents and enrollment dialog</h1><ol>
@@ -675,10 +678,7 @@ before you sign. On narrow screens the list keeps the name and state visible.</p
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#23-requests-create-restore-search-and-filter">Sign a request →</a></div></section>
 <section class="guide" id="23-requests-create-restore-search-and-filter" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Operator</b></small><h1>Requests: create, restore, search and filter</h1><ol>
 <li>
-<p>Open <strong>Requests → New signed request</strong>. You can also start from an approved
-agent’s row in <strong>Agents</strong> or a secret in <strong>Overview → Public catalog</strong>.
-The form keeps your selection. For any field you haven’t chosen, it uses
-the first public secret or the first approved local agent, if available.</p>
+<p>Open <strong>Requests</strong>. Above <strong>My requests</strong>, use <strong>Filter secret names</strong> to find the secret. Select <strong>Request</strong> beside it. The form fills in the name and leaves the agent blank. To start with an agent instead, select <strong>New signed request</strong> on an approved agent’s row in <strong>Agents</strong>.</p>
 </li>
 <li>
 <p>Check <strong>Secret name</strong> and choose an approved local agent from the <strong>Agent</strong>
@@ -742,7 +742,7 @@ the selected request until you get a fresh result.</p>
 <p>Choose <strong>all</strong> to clear the state restriction. The detail pane shows the
 steps <strong>Signed → Approved → Fetched → Run</strong>. Use the message below the steps
 to see what you can do now.</p>
-<p><a href="screens/operator-05-requests.png"><img loading="lazy" src="screens/operator-05-requests.png" alt="Protected Operator Requests list" /></a></p>
+<p><a href="screens/operator-05-requests.png"><img loading="lazy" src="screens/operator-05-requests.png" alt="Operator shows a Request button beside each secret above My requests" /></a></p>
 <p><a href="screens/operator-07-request-created.png"><img loading="lazy" src="screens/operator-07-request-created.png" alt="Protected Operator request created" /></a></p>
 <p><a href="screens/operator-08-requests-restored.png"><img loading="lazy" src="screens/operator-08-requests-restored.png" alt="Protected Operator request list restored after reload" /></a></p>
 <p><a href="screens/operator-09-search-empty.png"><img loading="lazy" src="screens/operator-09-search-empty.png" alt="Protected Operator request search empty state" /></a></p>
@@ -1089,6 +1089,7 @@ agents again and import the secrets you need.</li>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#37-maintenance-sweep-team-and-security-limits">Maintenance and limits →</a></div></section>
 <section class="guide" id="37-maintenance-sweep-team-and-security-limits" hidden><small>Docs &nbsp; / &nbsp; <b>Protected Keyspout</b></small><h1>Maintenance: sweep, team and security limits</h1><p>Open <strong>Maintenance</strong>.</p>
+<p>For a missing desktop job, follow the <a href="#desktop-setup">automatic sweep repair steps</a>. A manual sweep refreshes the proof once. It does not repair the schedule.</p>
 <ul>
 <li>Select <strong>Run sweep now</strong> to remove expired tokens and terminal review
 artifacts and write the sweep proof. The outcome reports <code>ran_at</code>,

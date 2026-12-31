@@ -12,7 +12,7 @@ Keep secrets, vault files, tokens, local UI links, and recovery keys out of
 reports. Please give the maintainer time to investigate before you share
 details in public.
 
-## Review the Mac build
+## Verify the Keyspout 2.0.0 Mac installer
 
 Keyspout Operator, Vault, the vault service and `ksp` share one universal image.
 This build has local, ad hoc code signatures. Apple has neither signed the
@@ -29,7 +29,8 @@ file=Keyspout-2.0.0-universal.dmg
 shasum -a 256 -c "$file.sha256"
 gh attestation verify "$file" --repo bruj0/keyspout \
   --signer-workflow bruj0/keyspout/.github/workflows/attest.yml \
-  --source-ref refs/tags/v2.0.0 --deny-self-hosted-runners
+  --source-ref refs/tags/v2.0.0 --source-digest 13c369885a9a5712533a895f71143434234dcdf0 \
+  --deny-self-hosted-runners
 ```
 
 3. If either check fails, stop. The Homebrew cask checks the download digest.
@@ -38,11 +39,30 @@ gh attestation verify "$file" --repo bruj0/keyspout \
    controls the shared display. Give agents no Accessibility, Input Monitoring
    or Screen Recording access.
 
-### Earlier release
+## Verify the 2.0.0 CLI and Linux packages
 
-The original [2.0.0-beta.1](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1)
-CLI build used the main ref. Use the exact main commit in the example below
-only for those beta.1 files. Keep v1 vaults separate.
+The [v2.0.0 release](https://github.com/bruj0/keyspout/releases/tag/v2.0.0) includes six CLI archives, six CycloneDX
+SBOMs, two DEBs, two RPMs and the universal Mac disk image. The
+[release workflow](https://github.com/bruj0/keyspout/actions/runs/52959965957)
+attested all 17 files at [the tagged commit](https://github.com/bruj0/keyspout/commit/13c369885a9a5712533a895f71143434234dcdf0).
+
+Use an authenticated GitHub CLI in a new directory. This example downloads the
+Apple Silicon CLI. For an Intel Mac, use `ksp-x86_64-apple-darwin.tar.xz`.
+For Linux, copy the exact archive or package name from the release.
+
+```sh
+file=ksp-aarch64-apple-darwin.tar.xz
+gh release download v2.0.0 --repo bruj0/keyspout --pattern "$file"
+gh attestation verify "$file" --repo bruj0/keyspout \
+  --signer-workflow bruj0/keyspout/.github/workflows/attest.yml \
+  --source-ref refs/tags/v2.0.0 --source-digest 13c369885a9a5712533a895f71143434234dcdf0 \
+  --deny-self-hosted-runners
+```
+
+Stop if the signature, workflow, tag or commit differs. The
+[checksum list](https://github.com/bruj0/keyspout/releases/download/v2.0.0/sha256.sum)
+covers the six CLI archives and the source archive. The DMG has its own checksum.
+Keep v1 vaults separate from v2.
 
 ## Limits of secret sharing
 
@@ -51,7 +71,10 @@ the vault in a second account. A command that receives an approved secret
 can copy it. Revocation cannot erase copies. Rotate any exposed credential
 at its provider.
 
-## Verify 2.0.0-beta.1
+## Archive: 2.0.0-beta.1
+
+Use these commands only for the [original beta.1 CLI](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1).
+Those attestations refer to `main`. For stable builds, use the tag checks above.
 
 The [build workflow](https://github.com/bruj0/keyspout/actions/runs/52749047313)
 produced six native archives, six CycloneDX SBOMs and four Linux packages.
@@ -71,6 +94,6 @@ gh attestation verify "$file" --repo bruj0/keyspout \
   --deny-self-hosted-runners
 ```
 
-The [release page](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1)
+The [beta.1 release page](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.1)
 includes `SHA256SUMS` for the supplemental files. The formula, installer,
 manifests and source archive have checksums only.

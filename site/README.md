@@ -9,7 +9,7 @@
 A local vault for macOS. Share secrets from the command line or use Operator and Vault on one desktop.
 
 <p align="center">
-  <a href="https://github.com/bruj0/keyspout/releases"><img src="https://img.shields.io/github/v/release/bruj0/keyspout?include_prereleases&amp;style=for-the-badge&amp;logo=github&amp;label=release&amp;color=adee37" alt="Latest release including prereleases"></a>
+  <a href="https://github.com/bruj0/keyspout/releases/latest"><img src="https://img.shields.io/github/v/release/bruj0/keyspout?style=for-the-badge&amp;logo=github&amp;label=release&amp;color=adee37" alt="Latest stable release"></a>
   <a href="https://github.com/bruj0/keyspout/releases"><img src="https://img.shields.io/github/downloads/bruj0/keyspout/total?style=for-the-badge&amp;color=1684ca" alt="Total release downloads"></a>
   <a href="https://github.com/bruj0/keyspout/actions/workflows/pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/bruj0/keyspout/pages.yml?branch=main&amp;style=for-the-badge&amp;logo=githubactions&amp;logoColor=white&amp;label=website" alt="Website deployment status"></a>
   <br>
@@ -33,6 +33,8 @@ Use both apps from your Operator login. The vault service runs under a separate 
 
 ### Install both apps and the CLI
 
+[Keyspout 2.0.0](https://github.com/bruj0/keyspout/releases/tag/v2.0.0) is the latest stable release. Choose one installation method.
+
 [Download the universal DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg) · [Setup guide](https://bruj0.net/keyspout/docs/#desktop-setup) · [Verify the build](https://github.com/bruj0/keyspout/blob/main/SECURITY.md)
 
 On macOS 14 or later, open the disk image and run **Keyspout.pkg**. To use the same installer through Homebrew, run:
@@ -42,6 +44,8 @@ brew install --cask bruj0/tap/keyspout
 ```
 
 Finish setup in Terminal. If prompted, approve creation of the standard `keyspout` account. Enter your new vault password twice at the hidden prompts. Open **Keyspout Operator** and **Keyspout Vault** in Applications.
+
+After setup, run `/usr/local/bin/ksp --version`. Expect `ksp 2.0.0`. If you installed the apps, skip the CLI-only setup below.
 
 > **Unnotarized Mac build.** Apple has not notarized this build. Verify the release before installation. Keep your v1 vault separate. Choose the CLI-only formula below if you do not need desktop apps.
 
@@ -53,7 +57,7 @@ Finish setup in Terminal. If prompted, approve creation of the standard `keyspou
 
 Already installed the desktop apps? Skip this CLI-only setup and [enroll an agent](https://bruj0.net/keyspout/docs/#desktop-enroll).
 
-> For a CLI-only install, the tap provides [2.0.0](https://github.com/bruj0/keyspout/releases/tag/v2.0.0). Use a fresh Mac or test account. Keep your v1 vault separate.
+> The CLI formula installs [Keyspout 2.0.0](https://github.com/bruj0/keyspout/releases/tag/v2.0.0), the latest stable release. Keep your v1 vault separate.
 
 Read the [Homebrew guide](https://bruj0.net/keyspout/docs/#binary) first. Use a fresh macOS account for Personal mode.
 

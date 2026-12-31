@@ -79,17 +79,17 @@ The Protected Operator page is the accepted React build from
 `web/src/ProtectedOperator.tsx`; `web/protected-operator.html` is its static
 shell loading the same fixed `/assets/app.js` and `/assets/app.css` as
 Personal. Its sidebar covers Overview, Agents, Requests, Run and Settings.
-Overview shows the Protected binding status, accounts, vault id, public
-catalog and next handoff. Agents lists local public keys and enrollment
-state and enrolls through an explicit confirmation dialog. Requests lists
-the Operator's own signed requests from `share requests-own` with search,
+Overview shows the Protected binding, accounts, vault ID and next handoff.
+Agents lists local public keys and enrollment states. Enrollment requires
+confirmation. Requests lists the Operator’s signed requests from
+`share requests-own` with search,
 state filter, count and empty state, creates a signed request, restores the
 list after reload and selects a visible row for status, fetch or run.
 The initial read opens Requests when the account already has requests.
-Overview shows counts of secrets, approved agents and locally usable agents.
-The Secrets list appears above My requests
-and filters public names locally. Request fills the name and requires
-an explicit agent choice. Other drafts default to the chosen public name and approved local agent,
+The Overview catalog shows counts of secrets, approved agents and locally
+usable agents. Requests filters public names locally in Secrets above My requests.
+Request fills the name and requires an explicit agent choice.
+Other drafts default to the selected public name and approved local agent,
 or the first available of each. `#req-agent` is a select. Duration starts
 at 1h and uses at 1. Run lists the request ID. More info shows the full
 token path. Advanced path fields stay collapsed after selection.

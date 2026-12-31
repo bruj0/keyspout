@@ -48,6 +48,9 @@ so neither `keyspout` nor `myuser` can modify it:
 
 ### Install both Mac apps and the CLI
 
+[Keyspout 2.0.0](https://github.com/bruj0/keyspout/releases/tag/v2.0.0) is the latest stable release.
+Choose one installation method. Keep your v1 vault separate from v2.
+
 On macOS 14 or later, download the [universal image](https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg) and open
 **Keyspout.pkg**. Or use Homebrew to install the same package.
 
@@ -58,13 +61,15 @@ brew install --cask bruj0/tap/keyspout
 This build has no Apple notarization. See the [installation guide](https://bruj0.net/keyspout/docs/#desktop-setup)
 before you open it. Approve a missing standard vault account only if you
 intend to create it. Type a new vault password twice in Terminal.
-Desktop setup already binds Protected mode. Continue with
+After setup, run `/usr/local/bin/ksp --version`. Expect `ksp 2.0.0`.
+Setup binds Protected mode and checks that the first scheduled sweep succeeds.
+Continue with
 [agent enrollment](https://bruj0.net/keyspout/docs/#desktop-enroll).
 
 ### CLI only
 
-Run `brew install bruj0/tap/ksp` instead. Keep a v1 vault separate.
-Check `command -v ksp` and `ksp --version` before configuring either account.
+Run `brew install bruj0/tap/ksp` for the stable CLI without the desktop apps.
+Expect `ksp 2.0.0` from the version check below. If you see v1, stop and check PATH.
 
 - The OS administrator is needed only for this one-time binary install.
 - No `ksp` command asks for, looks up or uses the OS administrator.
@@ -731,7 +736,8 @@ ksp sweep
 
 Common refusals:
 
-- Review or approval says the proof is missing or stale: run `ksp sweep`.
+- For a missing or stale proof, run `ksp sweep` as the vault owner.
+  For the Mac apps, see [sweep repair](../desktop/macos/README.md#check-the-installation-and-fix-a-missing-sweep-job).
 - Run says the token is addressed to another key: use the agent named in the
   token.
 - Token is expired or its cooperative counter is spent: create a new signed
@@ -804,8 +810,8 @@ ksp ui
 **In Protected mode:**
 
 - As `myuser` (Protected Operator), `ksp ui` serves only the Operator page:
-  - Overview shows the Protected binding status, accounts, vault id, public
-    catalog and next handoff.
+  - Overview shows the binding, accounts, vault ID and next step. The public
+    catalog shows counts of secrets, approved agents and agents available here.
   - Agents lists local public keys and enrollment state (`ready`, `pending`,
     `approved`, `mismatch`) and enrolls through an explicit confirmation
     dialog.
@@ -813,9 +819,10 @@ ksp ui
     `share requests-own` with search, state filter, count and empty state,
     creates a signed request, keeps the list after a reload, and selects a row
     for status refresh, explicit-confirmation fetch, or run.
-  - New signed request starts with the selected secret or agent and fills
-    other fields from the first available public name and approved agent.
-    Check the defaults of one hour and one use before signing.
+  - In Requests, filter the Secrets list above My requests. Select Request
+    beside a name and choose an approved local agent. Check the defaults of
+    one hour and one use before signing. You can also start from Agents or
+    New signed request.
   - Run lists request IDs. Choose More info to see the full token path.
   - Run starts with a blank command unless you saved a preference. It hides child output until you choose Show output.
   - Run offers only fetched tokens, shows the exact reviewed command and
@@ -878,9 +885,11 @@ ksp ui
 - If the load is still refused, setup prints the exact optional
   `sudo launchctl bootstrap gui/<uid> <plist>` command and manual `ksp sweep`
   remains the fallback.
-- A configured job is not proof that a sweep ran; if the proof is older than
-  twice the interval (one hour by default), a share review or approval refuses
-  and names `ksp sweep`.
+- Review and approval require a successful sweep less than two intervals ago.
+  The default interval is one hour, so a proof expires at two hours.
+  On a 2.0.0 desktop installation, rerun `/Library/KeyspoutSetup/Setup.command`
+  as the bound Operator to restore a missing job. For a CLI-only installation,
+  run the command below as the vault owner.
 
 **As the Keyspout app (keyspout):**
 
