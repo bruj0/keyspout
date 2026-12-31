@@ -60,13 +60,13 @@
 </section>
 <section id="desktop-setup" class="guide" hidden><small>Docs &nbsp; / &nbsp; <b>Mac desktop</b></small><h1>Install Operator and Vault</h1>
 <p class="lead">Choose one method. Both use the same universal package on macOS 14 or later and install both apps, the vault service and <code>ksp</code>.</p>
-<div class="deskNote"><strong>Unnotarized beta · 2.0.0-beta.2</strong><br>Apple has not checked this build. Verify the download before opening the package. If macOS blocks it, review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a>. Keep Gatekeeper enabled.</div>
+<div class="deskNote"><strong>Unnotarized Mac build · 2.0.0</strong><br>Apple has not checked this build. Verify the download before opening the package. If macOS blocks it, review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a>. Keep Gatekeeper enabled.</div>
 <p>On a fresh Mac, sign in as the person who will run Operator. Have an administrator available. Keep your v1 vault separate. If the CLI formula is linked, run <code>brew unlink ksp</code> first. Setup refuses a different binary or a writable CLI directory.</p>
 <h2 id="dmg">Download the disk image</h2>
-<p><a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg" download><strong>Download Keyspout for Mac ↓</strong></a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg.sha256">SHA-256</a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify provenance</a></p>
+<p><a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg" download><strong>Download Keyspout for Mac ↓</strong></a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg.sha256">SHA-256</a> &nbsp; · &nbsp; <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify provenance</a></p>
 <p>Save both files in Downloads. This command checks the file against the checksum. For source verification, compare the attestation with the release commit.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>cd ~/Downloads
-shasum -a 256 -c Keyspout-2.0.0-beta.2-universal.dmg.sha256</pre></div>
+shasum -a 256 -c Keyspout-2.0.0-universal.dmg.sha256</pre></div>
 <p>Expect <strong>OK</strong>. Open the DMG, double-click <strong>Keyspout.pkg</strong> and follow Installer. Eject the disk image once installation completes.</p>
 <h2 id="desktop-brew">Install with Homebrew</h2>
 <p>Already use Homebrew? Run this instead of opening the disk image by hand. The cask verifies the checksum and runs the same package.</p>
@@ -75,12 +75,13 @@ shasum -a 256 -c Keyspout-2.0.0-beta.2-universal.dmg.sha256</pre></div>
 <h2>Finish setup in Terminal</h2>
 <p>Use the Terminal window opened by Installer. If it didn’t open, run the following command once from the Operator account.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>/Library/KeyspoutSetup/Setup.command</pre></div>
-<ol><li>Approve administrator access. The active login becomes Operator.</li><li>If <code>keyspout</code> is missing, type <code>y</code> to create this standard Mac account or <code>n</code> to stop. If it exists, setup checks the account and its vault binding.</li><li>For a new vault, enter a unique vault password twice at the hidden prompts. Keep it separate from the Mac password. An existing matching vault stays intact.</li><li>Wait for setup to finish, then check the version. A fresh install should report <code>ksp 2.0.0-beta.2</code>.</li></ol>
+<ol><li>Approve administrator access. The active login becomes Operator.</li><li>If <code>keyspout</code> is missing, type <code>y</code> to create this standard Mac account or <code>n</code> to stop. If it exists, setup checks the account and its vault binding.</li><li>For a new vault, enter a unique vault password twice at the hidden prompts. Keep it separate from the Mac password. An existing matching vault stays intact.</li><li>Wait for setup to finish, then check the version. A fresh install should report <code>ksp 2.0.0</code>.</li></ol>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>/usr/local/bin/ksp --version</pre></div>
 <h2>Open both windows</h2>
 <p>In Applications, select <strong>Keyspout Operator</strong> (paper plane) and <strong>Keyspout Vault</strong> (lock). Either order works. Control-click each Dock icon and select <strong>Options → Keep in Dock</strong>.</p>
 <a href="../desktop/locked.png"><img src="../desktop/locked.png" alt="Vault before unlock"></a>
 <p>Click <strong>Unlock</strong> in Vault and enter the vault password. Check <strong>Overview → Read status</strong>. Compare the account names and vault ID with Operator. Stop if they differ.</p>
+<h2>Check automatic sweeps</h2><p>Setup loads the hourly sweep job and checks its first run. If the job goes missing, run <code>/Library/KeyspoutSetup/Setup.command</code> again with the matching 2.0.0 apps and CLI. Setup keeps your vault and its sweep interval.</p>
 <h2>Remove the apps</h2><p>Quit both apps first. For the cask, run <code>brew uninstall --cask bruj0/tap/keyspout</code>. For a direct install, run the removal helper below. It archives the apps and stops the vault service. It keeps the vault, CLI and <code>keyspout</code> account.</p><div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>sudo /Library/KeyspoutSetup/remove.sh</pre></div><p>Back up your vault before an upgrade. If a previous package or different CLI blocks setup, stop and inspect the old installation before changing it.</p>
 <div class="next"><a href="#desktop">Desktop overview</a><a href="#desktop-enroll">Enroll an agent →</a></div>
 
@@ -100,7 +101,7 @@ shasum -a 256 -c Keyspout-2.0.0-beta.2-universal.dmg.sha256</pre></div>
 
 <p class="lead">Use one enrolled agent and a test secret. The request starts in Operator. The owner checks its limits in Vault.</p>
 <h2>Sign in Operator</h2>
-<p>Under <strong>Agents</strong>, select <strong>New signed request</strong>. Choose the secret’s public name. Confirm the agent, duration and use count, then select <strong>Sign request</strong>. The default is one use within an hour.</p>
+<p>Open <strong>Requests</strong>. Filter the Secrets list and click <strong>Request</strong> beside the name. Choose an approved agent. Confirm the agent, duration and use count, then select <strong>Sign request</strong>. The default is one use within an hour.</p>
 <a href="../desktop/request.png"><img src="../desktop/request.png" alt="Operator signing a one-use request for an hour"></a>
 <h2>Review in Vault</h2><p>Open <strong>Requests → List requests</strong> and choose <strong>Review</strong>. Match the full ID, agent and secret version. Check the use count and expiry.</p>
 <a href="../desktop/review.png"><img src="../desktop/review.png" alt="Vault shows the request details before confirmation"></a>
@@ -137,14 +138,14 @@ shasum -a 256 -c Keyspout-2.0.0-beta.2-universal.dmg.sha256</pre></div>
 <small>Docs &nbsp; / &nbsp; <b>Quickstarts</b></small>
 <h1>Install the CLI with Homebrew</h1>
 <p class="lead">Install the same <code>ksp</code> command on Apple Silicon and Intel Macs. Homebrew selects the archive for your Mac.</p>
-<blockquote>The tap installs <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.2">2.0.0-beta.2</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
+<blockquote>The tap installs <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0">2.0.0</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
 <p>For both apps and the CLI, <a href="#desktop-setup">install with the cask or DMG →</a>. Choose one installation method.</p><h2>Install once per Mac</h2>
 <p>Use a fresh Mac for your first test. For CLI-only Protected mode, run Homebrew from a separate administrator account. Both the Operator and the vault owner need to run the same copy of <code>ksp</code>. Neither account should be able to replace it.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>brew install bruj0/tap/ksp
 command -v ksp
 ksp --version</pre></div>
-<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. Expect <code>ksp 2.0.0-beta.2</code>. If you see v1, stop before setup.</p>
-<p>On a fresh Apple Silicon Mac, we installed the beta from the public tap and checked the installed binary against the signed archive. The macOS binaries lack Apple Developer ID signing and notarization. See the <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">verification instructions</a> before you install.</p>
+<p>Check for <code>/opt/homebrew/bin/ksp</code> on Apple Silicon or <code>/usr/local/bin/ksp</code> on Intel. Expect <code>ksp 2.0.0</code>. If you see v1, stop before setup.</p>
+<p>On a fresh Apple Silicon Mac, we installed 2.0.0 from the public tap and checked the installed binary against the signed archive. The macOS binaries lack Apple Developer ID signing and notarization. See the <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">verification instructions</a> before you install.</p>
 <h2>Configure your account</h2><p>Sign in as the vault owner. The installer already set up Protected mode. Continue in Operator and Vault.</p>
 <div class="choices"><a href="#install">Personal CLI →</a><a href="#protected-cli">Protected CLI →</a><a href="#start">Compare modes →</a></div>
 </section>
@@ -174,7 +175,7 @@ ksp --version</pre></div>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>ksp setup --help</pre></div></section>
 <section class="guide" id="install" hidden><small>Docs &nbsp; / &nbsp; <b>Personal</b></small><h1>Personal CLI quickstart</h1>
 <p>Set up a vault, give one agent a test secret and check that the agent can use it without printing it.</p>
-<blockquote>Use a fresh account on a Mac without an existing Protected setup. First, <a href="#binary">install with Homebrew</a>. Keep your v1 vault separate during this beta.</blockquote>
+<blockquote>Use a fresh account on a Mac without an existing Protected setup. First, <a href="#binary">install with Homebrew</a>. Keep your v1 vault separate.</blockquote>
 <h2><b>1</b>Set up your vault</h2><p>Check the binary path and version. Run <code>ksp install</code> to save your settings and create the vault if needed. It keeps existing vaults intact.</p>
 <div class="block"><div class="bar">Terminal<button>Copy</button></div><pre>command -v ksp
 ksp --version</pre></div>
@@ -1101,4 +1102,4 @@ required attendance for Protected approval, and the cached-password rule.</li>
 <p><a href="../manual/keyspout/keyspout-42-team.png"><img loading="lazy" src="../manual/keyspout/keyspout-42-team.png" alt="Protected Keyspout team refusal" /></a></p>
 
     <div class="next"><small>Examples use disposable vaults and sample data.</small><a href="#start">Get started →</a></div></section>
-</article></main><footer><span>Keyspout · v2.0.0-beta.2</span><a href="../docs/index.html">Documentation</a><a href="../readme.html">README</a><a href="../index.html">Overview ↑</a></footer><script src="../site.js"></script></body></html>
+</article></main><footer><span>Keyspout · v2.0.0</span><a href="../docs/index.html">Documentation</a><a href="../readme.html">README</a><a href="../index.html">Overview ↑</a></footer><script src="../site.js"></script></body></html>

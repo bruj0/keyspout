@@ -33,7 +33,7 @@ Use both apps from your Operator login. The vault service runs under a separate 
 
 ### Install both apps and the CLI
 
-[Download the universal DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg) · [Setup guide](https://bruj0.net/keyspout/docs/#desktop-setup) · [Verify the build](https://github.com/bruj0/keyspout/blob/main/SECURITY.md)
+[Download the universal DMG](https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg) · [Setup guide](https://bruj0.net/keyspout/docs/#desktop-setup) · [Verify the build](https://github.com/bruj0/keyspout/blob/main/SECURITY.md)
 
 On macOS 14 or later, open the disk image and run **Keyspout.pkg**. To use the same installer through Homebrew, run:
 
@@ -43,7 +43,7 @@ brew install --cask bruj0/tap/keyspout
 
 Finish setup in Terminal. If prompted, approve creation of the standard `keyspout` account. Enter your new vault password twice at the hidden prompts. Open **Keyspout Operator** and **Keyspout Vault** in Applications.
 
-> **Unnotarized beta.** Apple has not notarized this build. Verify the release before installation. Keep your v1 vault separate. Choose the CLI-only formula below if you do not need desktop apps.
+> **Unnotarized Mac build.** Apple has not notarized this build. Verify the release before installation. Keep your v1 vault separate. Choose the CLI-only formula below if you do not need desktop apps.
 
 ## Contents
 
@@ -53,7 +53,7 @@ Finish setup in Terminal. If prompted, approve creation of the standard `keyspou
 
 Already installed the desktop apps? Skip this CLI-only setup and [enroll an agent](https://bruj0.net/keyspout/docs/#desktop-enroll).
 
-> For a CLI-only install, the tap provides [2.0.0-beta.2](https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.2). Use a fresh Mac or test account. Keep your v1 vault separate.
+> For a CLI-only install, the tap provides [2.0.0](https://github.com/bruj0/keyspout/releases/tag/v2.0.0). Use a fresh Mac or test account. Keep your v1 vault separate.
 
 Read the [Homebrew guide](https://bruj0.net/keyspout/docs/#binary) first. Use a fresh macOS account for Personal mode.
 
@@ -63,7 +63,7 @@ command -v ksp
 ksp --version
 ```
 
-Check for `ksp 2.0.0-beta.2` before setup. If you see v1, stop and check your PATH.
+Check for `ksp 2.0.0` before setup. If you see v1, stop and check your PATH.
 
 ```sh
 ksp install --agent cursor

@@ -19,20 +19,20 @@
 <p>Use both apps from your Operator login. The vault service runs under a separate standard account named <code>keyspout</code>. You can authorize a request without switching users.</p>
 <ul><li><a href="docs/index.html#desktop-request"><strong>Keyspout Operator</strong></a> · Enroll an agent, sign a request and run a command with an approved token.</li><li><a href="docs/index.html#desktop-vault"><strong>Keyspout Vault</strong></a> · Store secrets, compare fingerprints and approve or deny requests.</li></ul>
 <h3>Install both apps and the CLI</h3>
-<p><a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0-beta.2/Keyspout-2.0.0-beta.2-universal.dmg" download>Download the universal DMG</a> · <a href="docs/index.html#desktop-setup">Setup guide</a> · <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify the build</a></p>
+<p><a href="https://github.com/bruj0/keyspout/releases/download/v2.0.0/Keyspout-2.0.0-universal.dmg" download>Download the universal DMG</a> · <a href="docs/index.html#desktop-setup">Setup guide</a> · <a href="https://github.com/bruj0/keyspout/blob/main/SECURITY.md">Verify the build</a></p>
 <p>On macOS 14 or later, open the disk image and run <strong>Keyspout.pkg</strong>. To use the same installer through Homebrew, run:</p>
 <pre><code>brew install --cask bruj0/tap/keyspout</code></pre><p>Finish setup in Terminal. Approve creation of the standard <code>keyspout</code> account if needed. Enter a new vault password twice at the hidden prompts. Open both apps in Applications.</p>
-<blockquote><strong>Unnotarized beta.</strong> Verify the build before installation. Keep v1 vaults separate. Use the CLI formula below if you only need the command line.</blockquote>
+<blockquote><strong>Unnotarized Mac build.</strong> Verify the build before installation. Keep v1 vaults separate. Use the CLI formula below if you only need the command line.</blockquote>
 <h2 id="contents">Contents</h2>
 <p><a href="#mac-apps">Mac apps</a> · <a href="#quick-start">Quick start</a> · <a href="#platforms">Platforms</a> · <a href="#integrations">Integrations</a> · <a href="#why-keyspout">Why Keyspout</a> · <a href="#how-it-works">How it works</a> · <a href="#cli-reference">CLI reference</a> · <a href="#upgrading">Upgrading</a> · <a href="#development">Development</a> · <a href="#security">Security</a> · <a href="#license">License</a></p>
 <h2 id="quick-start">Quick start</h2>
 <p>Already installed the desktop apps? Skip this CLI-only setup and <a href="docs/index.html#desktop-enroll">enroll an agent</a>.</p>
-<blockquote>For a CLI-only install, the tap provides <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0-beta.2">2.0.0-beta.2</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
+<blockquote>For a CLI-only install, the tap provides <a href="https://github.com/bruj0/keyspout/releases/tag/v2.0.0">2.0.0</a>. Use a fresh Mac or test account. Keep your v1 vault separate.</blockquote>
 <p>Read the <a href="https://bruj0.net/keyspout/docs/#binary">Homebrew guide</a> first. Use a fresh macOS account for Personal mode.</p>
 <pre><code class="language-sh">brew install bruj0/tap/ksp
 command -v ksp
 ksp --version</code></pre>
-<p>Check for <code>ksp 2.0.0-beta.2</code> before setup. If you see v1, stop and check your PATH.</p>
+<p>Check for <code>ksp 2.0.0</code> before setup. If you see v1, stop and check your PATH.</p>
 <pre><code class="language-sh">ksp install --agent cursor
 ksp status
 </code></pre>
@@ -107,4 +107,4 @@ cargo test --workspace &lt; /dev/null
 <p>A child can print or save a value. Expiry cannot recall a copy. Only run commands you trust. Report vulnerabilities privately. Keep credentials and vault files out of reports.</p>
 <h2 id="license">License</h2>
 <p>Keyspout uses the MIT License.</p>
-</main><footer><span>Keyspout · v2.0.0-beta.2</span><a href="docs/index.html">Documentation</a><a href="readme.html">README</a><a href="index.html">Overview ↑</a></footer><script src="site.js"></script></body></html>
+</main><footer><span>Keyspout · v2.0.0</span><a href="docs/index.html">Documentation</a><a href="readme.html">README</a><a href="index.html">Overview ↑</a></footer><script src="site.js"></script></body></html>
